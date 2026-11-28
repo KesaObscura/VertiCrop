@@ -53,9 +53,7 @@ zones), reap.video and vidpros.com (comparisons, Reels).
   waiting for moderation). `## X-Curse-Project-ID: 1746139` is in the TOC since 1.2.3.
   GitHub About → Website: the CurseForge page.
 
-- GitHub About: "World of Warcraft addon for content creators: an in-game 9:16 crop frame with
-  YouTube Shorts, TikTok and Instagram Reels safe zones. Lay out your UI for vertical video before
-  you hit record. Retail, Classic and WoW Forever. 9 languages."
+- GitHub About (at most 350 characters, 2026-11-28, SEO pass): "World of Warcraft addon for content creators: an in-game 9:16 crop frame with YouTube Shorts, TikTok and Instagram Reels safe zones. Lay out your UI for vertical video, record a clean frame, get exact OBS crop values. Retail, Classic and WoW Forever. 9 languages."
 - GitHub topics: world-of-warcraft, wow-addon, warcraft-addon, lua, wow-classic, wow-forever,
   youtube-shorts, tiktok, instagram-reels, vertical-video, safe-zone, content-creator, streaming,
   obs, overlay, aspect-ratio, obs-studio, safe-area, shorts, streamer (20, the maximum; the last
