@@ -75,6 +75,11 @@ The safe zones are rounded from measured 1080×1920 layouts of YouTube Shorts, T
 - **Does it move or hide my UI?** No. It only draws on top (it moves only the game's combat text, if you tick *Move combat text*).
 - **Which game versions?** Retail, Classic Era, TBC Anniversary, Wrath and Cataclysm Classic, Mists of Pandaria Classic and WoW Forever, from one download.
 
+## More Forever addons
+
+- [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever) — time to die (TTD) for WoW Forever: about how many seconds your target and every enemy have left, live in combat, also above their nameplates.
+- [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever) — never waste a mana potion in WoW Forever: the right potion, rune, mana gem or mana spell lights up when it fits your missing mana.
+
 ## Bug reports
 
 Please include your game version, your screen resolution, what you did and what you expected. Lua errors are easiest to read with BugGrabber + BugSack.
