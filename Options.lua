@@ -241,7 +241,10 @@ local function Build()
   cropHover:SetPoint("TOPLEFT", cropText, "TOPLEFT")
   cropHover:SetSize(298, 38)
   cropHover:EnableMouse(true)
-  Tip(cropHover, ns.CropText, L.tipCropInfo)
+  Tip(cropHover, ns.CropText, function()
+    local editor, soft = ns.CropEditorText()
+    return L.tipCropInfo .. (editor and ("\n\n" .. editor) or "") .. (soft and ("\n\n" .. soft) or "")
+  end)
 
   -- the game's own self combat text: move it, e.g. into the 9:16 frame
   y = y - 92

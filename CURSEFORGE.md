@@ -4,7 +4,7 @@ VertiCrop draws the **9:16 crop frame** over World of Warcraft and marks the **s
 
 One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Cataclysm Classic, Mists of Pandaria Classic and WoW Forever**. Tested in game on **WoW Forever, Classic Era, TBC Anniversary and Mists of Pandaria Classic**; on Retail, tell us how it works for you.
 
-**New in 1.5.2:** a clean recording key (no zones at the end of a clip), the right crop advice for OBS, and safe zone templates for your video editor.
+**New in 1.5.3:** crop values in percent and the scale factor for your video editor (CapCut, DaVinci Resolve, Premiere). In 1.5.2: a clean recording key, the right crop advice for OBS and safe zone templates.
 
 *Features asked for in the comments get built. Tell us what you need: comment here or open an issue on [GitHub](https://github.com/KesaObscura/VertiCrop/issues).*
 
@@ -21,7 +21,7 @@ One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Ca
 - **Grid**: rule-of-thirds lines and a center cross to place your character.
 - **Move combat text**: the game's own floating combat text about you (damage taken, heals received) starts where you drag it — off your character, next to your unit frames, wherever it reads best in the clip — and is drawn above other frames. Font, colours and float mode stay the game's (its self combat text must be on in the game options); switched off, the game's own place comes back.
 - **Recording mode**: one key hides everything inside the frame. Only the dark sides and a thin border stay — **outside** the frame, so cropping cuts them away. Record with the frame on. The same key ends it with the overlay hidden: no zones flash at the end of a clip or a saved replay.
-- **Crop values for OBS** in pixels (width, height, left, right; top and bottom when the screen is narrower than the format): enter them in the crop of the game capture item in OBS (*Edit Transform*, Ctrl+E) or in your video editor. `/vcrop px` prints them.
+- **Crop values for OBS** in pixels (width, height, left, right; top and bottom when the screen is narrower than the format): enter them in the crop of the game capture item in OBS (*Edit Transform*, Ctrl+E) or in your video editor. `/vcrop px` prints them, plus the cut in percent and the scale factor for your video editor.
 - **Sharp at any UI scale**: lines are 1–2 screen pixels thick, the frame follows resolution and UI scale changes.
 - **Off at every login**: a tool for setting up and recording, not for playing — `/vcrop` or your key binding switches it on, all other settings are kept.
 - **Settings window** with an explanation on every option: `/vcrop opt`, the game's *Options → AddOns*, or, on Retail and WoW Forever, the addon menu at the minimap (left click: settings, right click: overlay on/off).
