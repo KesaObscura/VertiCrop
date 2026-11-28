@@ -133,3 +133,22 @@ zones), reap.video and vidpros.com (comparisons, Reels).
 - New gallery with real content (raid / PvP with WeakAuras) and a phone with the app's UI on top;
   CurseForge title and summary with the words people search for (Shorts, TikTok, Reels, OBS).
 - Edit Mode layout import strings for 1080p and 1440p (Forever / Retail).
+
+## Pinned comment on CurseForge (2026-11-28)
+
+The other Forever addons have one; the owner pins it in the Comments tab. Text:
+
+> Thanks for trying VertiCrop! Quick start: `/vcrop opt` → choose the format and the platform →
+> lay out your UI inside the yellow safe box → `/vcrop rec` (or your key) and record → crop with
+> the values from `/vcrop px` (in OBS: Edit Transform, Ctrl+E, not a filter).
+>
+> Something looks wrong? Please write your game version (Retail, Classic Era, Forever, ...), your
+> screen resolution and UI scale, and add a screenshot. Lua errors are easiest to read with
+> BugGrabber + BugSack.
+>
+> Missing a format, a platform or a feature? Ask here or on GitHub: features asked for in the
+> comments get built. Safe zone templates for your video editor:
+> https://github.com/KesaObscura/VertiCrop/tree/main/docs/templates
+>
+> Also for WoW Forever: Full Mana Forever (mana potion at the right moment) and Last Breath
+> Forever (time to die).
