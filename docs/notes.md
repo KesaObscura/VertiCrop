@@ -129,6 +129,17 @@ zones), reap.video and vidpros.com (comparisons, Reels).
   screens, minimap menu clicks, Options → AddOns, recording key, Reset. 1.5.1 was never
   released; its change is part of 1.5.2.
 
+## Settings window concept (owner, 2026-11-29, from three UI reviews)
+
+- Before the raids (1.5.6, 1.5.7): a change in the window shows the overlay; recording mode from
+  the checkbox says in chat how to end it (with the key); Russian "оверлей" for the overlay
+  ("рамка" is the crop frame only); the copy click is visible; "Platform" gets its own heading;
+  the assigned keys in the tooltips; `/vcrop shorts|tiktok|reels|all`; a window-size warning.
+- After the raids (1.6.0), concept C: a mode row Off / Layout / Recording (later Stream) instead
+  of the two checkboxes, format and platform as rows of buttons, sections with headings
+  (Frame, What to show, OBS and editor, Combat text, later Recording and stream). All settings
+  stay visible; sections can become collapsible later. Stream mode lands as the fourth mode.
+
 ## TODO after 1.5.x (owner, 2026-11-03, from the streamer review)
 
 - Streaming mode: corner marks outside the frame instead of the darkening and the full border,
