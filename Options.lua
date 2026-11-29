@@ -244,6 +244,41 @@ local function Build()
   Tip(cropHover, ns.CropText, function()
     local editor, soft = ns.CropEditorText()
     return L.tipCropInfo .. (editor and ("\n\n" .. editor) or "") .. (soft and ("\n\n" .. soft) or "")
+      .. "\n\n" .. L.tipCopy
+  end)
+  -- a click puts the values into a box to copy (WoW has no clipboard API: Ctrl+C in an edit box);
+  -- a child of the window, so it closes with it and never ends up in a recording
+  local copy = CreateFrame("Frame", "VertiCropCopy", win)
+  -- over the crop values themselves: below the window it could leave a small screen
+  copy:SetSize(310, 52)
+  copy:SetPoint("TOPLEFT", cropText, "TOPLEFT", -6, 6)
+  if copy.SetFrameLevel and win.GetFrameLevel then copy:SetFrameLevel(win:GetFrameLevel() + 10) end
+  copy:EnableMouse(true)
+  copy:Hide()
+  local cbg = Line(copy, "BACKGROUND", 0.05, 0.06, 0.09, 0.95)
+  cbg:SetAllPoints()
+  local hint = Text(copy, "GameFontDisableSmall", L.copyHint)
+  hint:SetPoint("TOPLEFT", 10, -6)
+  local box = CreateFrame("EditBox", nil, copy)
+  box:SetSize(290, 20)
+  box:SetPoint("BOTTOMLEFT", 10, 6)
+  box:SetFontObject(_G.GameFontHighlightSmall)
+  box:SetAutoFocus(false)
+  local boxbg = Line(box, "BACKGROUND", 0, 0, 0, 0.6)
+  boxbg:SetAllPoints()
+  local function Close() box:ClearFocus(); copy:Hide() end
+  box:SetScript("OnEscapePressed", Close)
+  box:SetScript("OnEnterPressed", Close)
+  box:SetScript("OnEditFocusLost", function() copy:Hide() end)
+  copy.box = box
+  Tip(copy, L.copyHint)
+  cropHover:SetScript("OnMouseUp", function()
+    local editor = ns.CropEditorText()
+    local text = ns.CropText():gsub("\n", " | ") .. (editor and (" | " .. editor) or "")
+    copy:Show()
+    box:SetText(text)
+    box:SetFocus()
+    box:HighlightText()
   end)
 
   -- the game's own self combat text: move it, e.g. into the 9:16 frame
