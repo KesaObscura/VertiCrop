@@ -1,0 +1,16 @@
+name: Idea or wish
+description: A format, a platform or a feature you need for your clips
+labels: [idea]
+body:
+  - type: textarea
+    id: wish
+    attributes:
+      label: What do you need, and for which clips?
+      placeholder: For example a 3:4 cover outline for the TikTok profile grid.
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: Game version
+      placeholder: Retail, Classic Era, WoW Forever, ...

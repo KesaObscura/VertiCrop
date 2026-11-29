@@ -1,16 +1,16 @@
 **9:16 crop frame and safe zones for YouTube Shorts, TikTok and Instagram Reels in World of Warcraft — lay out your UI for vertical video before you hit record. Retail, Classic and WoW Forever.**
 
-VertiCrop draws the **9:16 crop frame** over World of Warcraft and marks the **safe zones** of the apps: the top bar, the captions and the like/comment/share buttons that cover your video on the phone. Place your character, cast bar and UI for vertical video **before** you hit record, instead of finding out in the editor that your health bar ended up under the like button.
+VertiCrop draws the **9:16 crop frame** over World of Warcraft and marks the **safe zones** of the apps: the top bar, the captions and the like/comment/share buttons that cover your video on the phone. Place your character, cast bar and UI for vertical video **before** you hit record, record a clean frame with **one key**, and crop it with the **OBS crop values** VertiCrop gives you, instead of finding out in the editor that your health bar ended up under the like button.
 
-One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Cataclysm Classic, Mists of Pandaria Classic and WoW Forever**. Tested in game on **WoW Forever, Classic Era, TBC Anniversary and Mists of Pandaria Classic**; on Retail, tell us how it works for you.
+![9:16 crop frame with YouTube Shorts, TikTok and Instagram Reels safe zones in World of Warcraft; on the phone: the cropped vertical video](https://raw.githubusercontent.com/KesaObscura/VertiCrop/main/docs/gallery/01_hero.png)
 
-**New in 1.5.4:** crop values in percent and the scale factor for your video editor (CapCut, DaVinci Resolve, Premiere). In 1.5.2: a clean recording key, the right crop advice for OBS and safe zone templates.
+**New in 1.5.4:** crop values in percent and the scale factor for your video editor (CapCut, DaVinci Resolve, Premiere).
+
+One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Cataclysm Classic, Mists of Pandaria Classic and WoW Forever** (see *Tested so far*).
 
 *Features asked for in the comments get built. Tell us what you need: comment here or open an issue on [GitHub](https://github.com/KesaObscura/VertiCrop/issues).*
 
-*Also from the author, for WoW Forever: [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever) (mana potion at the right moment) and [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever) (time to die).*
-
-![9:16 crop frame with YouTube Shorts, TikTok and Instagram Reels safe zones in World of Warcraft; on the phone: the cropped vertical video](https://raw.githubusercontent.com/KesaObscura/VertiCrop/main/docs/gallery/01_hero.png)
+*Also from the author, for WoW Forever players: [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever) (never waste a mana potion) and [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever) (time to die).*
 
 ## Features: 9:16 crop frame, Shorts / TikTok / Reels safe zones, OBS crop values
 
@@ -24,9 +24,9 @@ One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Ca
 - **Crop values for OBS** in pixels (width, height, left, right; top and bottom when the screen is narrower than the format): enter them in the crop of the game capture item in OBS (*Edit Transform*, Ctrl+E) or in your video editor. `/vcrop px` prints them, plus the cut in percent and the scale factor for your video editor.
 - **Sharp at any UI scale**: lines are 1–2 screen pixels thick, the frame follows resolution and UI scale changes.
 - **Off at every login**: a tool for setting up and recording, not for playing — `/vcrop` or your key binding switches it on, all other settings are kept.
-- **Settings window** with an explanation on every option: `/vcrop opt`, the game's *Options → AddOns*, or, on Retail and WoW Forever, the addon menu at the minimap (left click: settings, right click: overlay on/off).
+- **Settings window** with an explanation on every option: `/vcrop opt`, the game's *Options > AddOns*, or, on Retail and WoW Forever, the addon menu at the minimap (left click: settings, right click: overlay on/off).
 - **Key bindings**: overlay on/off, recording mode on/off, settings.
-- Never touches your UI: it only draws on top of the screen and lets every mouse click through.
+- Never moves your frames: it only draws on top of the screen and lets every mouse click through (only the game's combat text moves, if you tick *Move combat text*).
 - 9 languages: English, Deutsch, Español, Français, Русский, 한국어, Português, 简体中文, 繁體中文.
 
 ## How to make WoW Shorts, TikToks and Reels with VertiCrop
@@ -39,7 +39,7 @@ One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Ca
 
 ![Before: frames outside the crop. After: everything inside the safe box](https://raw.githubusercontent.com/KesaObscura/VertiCrop/main/docs/gallery/02_before_after.png)
 
-## Tips: a WoW UI that reads on a phone
+## Tips: a WoW UI layout for Shorts and TikTok that reads on a phone
 
 - **Out of the frame:** chat, minimap, quest tracker, bags, micro menu and every action bar you do not press in the clip.
 - **In the safe box:** player and target frame (the target frame left of the button zone), a bigger cast bar, one small bar with the 4–6 spells the clip is about.
@@ -49,7 +49,7 @@ One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Ca
 ## OBS and your editor: record WoW in 9:16 (vertical canvas, Aitum Vertical)
 
 - **Crop afterwards:** record the full screen in recording mode and crop in your editor with the values from `/vcrop px`. The crop is centred, so a 9:16 project with "fill" gives the same picture.
-- **Vertical canvas:** set a 1080×1920 canvas in OBS (or a second vertical canvas: the Aitum Vertical plugin or the vertical output of newer OBS), add the game capture, right-click it → *Transform → Edit Transform* (Ctrl+E), enter the values from `/vcrop px` in *Crop*, then *Transform → Stretch to screen*: OBS records a ready vertical file. **Not as a *Crop/Pad* filter**: a filter belongs to the source and crops it on every canvas, your 16:9 stream too.
+- **Vertical canvas:** set a 1080×1920 canvas in OBS (or a second vertical canvas: the Aitum Vertical plugin or the vertical output of newer OBS), add the game capture, right-click it > *Transform > Edit Transform* (Ctrl+E), enter the values from `/vcrop px` in *Crop*, then *Transform > Stretch to screen*: OBS records a ready vertical file. **Not as a *Crop/Pad* filter**: a filter belongs to the source and crops it on every canvas, your 16:9 stream too.
 - **Templates for your editor:** transparent 1080×1920 PNGs with the same dead zones and safe box, one per platform, on [GitHub](https://github.com/KesaObscura/VertiCrop/tree/main/docs/templates). Put one on top of your clip in CapCut, DaVinci Resolve or Premiere.
 - **Streaming in 16:9 at the same time:** your viewers see the overlay too. Lay out your UI with it, then switch it off with `/vcrop`; the crop values stay the same.
 - The values count in pixels of the game window: if OBS records in another resolution, scale them by the same factor. On a 1366×768 laptop the 9:16 crop is only 432×768.
@@ -71,20 +71,26 @@ One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Ca
 
 VertiCrop is a **9:16 overlay** for World of Warcraft: a vertical crop guide and a **safe area / safe margin template** of YouTube Shorts, TikTok and Instagram Reels, right in the game. For streamers and content creators who cut WoW clips for phones: raid kills, PvP, dungeons, guides. Also **4:5** for the Instagram feed, **1:1** square and **16:9 on ultrawide monitors** (21:9, 32:9).
 
-## About the safe zones
+## About the safe zones (safe area) of Shorts, TikTok and Reels
 
 The safe zones are rounded from measured 1080×1920 layouts of YouTube Shorts, TikTok and Instagram Reels. The apps change their layout from time to time, so treat them as a guide and check your video in the app before you post. Spotted a zone that is off? Tell us in the comments.
+
+## Tested so far
+
+- **WoW Forever 1.60.1:** at the launch, on 1.5.2: combat text mover in combat, after Alt+Z and loading screens, the addon menu at the minimap, Options > AddOns, the recording key, Reset.
+- **Classic Era 1.15.9, TBC Anniversary 2.5.6, Mists of Pandaria Classic 5.5.4:** loads, settings, dead zones, safe box, recording mode, icon.
+- **OBS crop** checked to the pixel on a 1920×1080 recording.
+- **Not confirmed in game yet:** Retail (Midnight), Wrath and Cataclysm Classic. Playing one? Tell us in the comments.
 
 ## FAQ
 
 - **Does the frame end up in my video?** Not inside the crop: in recording mode everything VertiCrop draws sits outside the frame. Keeping the full 16:9 recording too, or streaming it? Switch the overlay off with `/vcrop` (at 0 % darkening the thin border still shows).
 - **Does it move or hide my UI?** No. It only draws on top (it moves only the game's combat text, if you tick *Move combat text*).
-- **Which game versions?** Retail, Classic Era, TBC Anniversary, Wrath and Cataclysm Classic, Mists of Pandaria Classic and WoW Forever, from one download.
-
-## More Forever addons
-
-- [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever) — time to die (TTD) for WoW Forever: about how many seconds your target and every enemy have left, live in combat, also above their nameplates.
-- [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever) — never waste a mana potion in WoW Forever: the right potion, rune, mana gem or mana spell lights up when it fits your missing mana.
+- **Which game versions?** Retail, Classic Era, TBC Anniversary, Wrath and Cataclysm Classic, Mists of Pandaria Classic and WoW Forever, from one download (see *Tested so far*).
+- **How do I record WoW for TikTok or YouTube Shorts?** Lay out your UI with VertiCrop's 9:16 frame and safe zones, press the recording key, record the full screen (OBS Game Capture), then crop it with the values from `/vcrop px` and scale it to 1080×1920.
+- **What are the OBS crop values for 9:16 on a 1920×1080 screen?** 608×1080: crop 656 px left and 656 px right (34.2 % each), then scale ×1.78. `/vcrop px` gives the numbers for your own resolution and format.
+- **Does VertiCrop record or control OBS?** No. It only draws on the game screen and tells you the crop values; you record and crop in OBS or your editor. It also cannot know whether you are recording: the recording key only switches the overlay.
+- **Does it work with ElvUI, Bartender or my unit frames?** Yes: VertiCrop never moves your frames, it only draws on top, so you move them with your UI addon as usual.
 
 ## Bug reports
 
@@ -93,3 +99,19 @@ Please include your game version, your screen resolution, what you did and what 
 Source code and issues: [GitHub](https://github.com/KesaObscura/VertiCrop).
 
 Vollständig auf Deutsch · Totalmente en español · Entièrement en français · Полностью на русском · 한국어 완전 지원 · Totalmente em português · 完整简体中文 · 完整繁體中文 — the addon follows your game language.
+
+- **Deutsch:** 9:16-Zuschnittrahmen für YouTube Shorts, TikTok und Instagram Reels: sieh den Hochkant-Zuschnitt und die sicheren Zonen der Plattformen im Spiel, platziere deine UI für Hochkantvideos und nimm auf.
+- **Español:** Marco de recorte 9:16 para YouTube Shorts, TikTok e Instagram Reels: ve el recorte vertical y las zonas seguras de las plataformas en el juego, coloca tu interfaz para vídeo vertical y graba.
+- **Français :** Cadre de recadrage 9:16 pour YouTube Shorts, TikTok et Instagram Reels : voyez le recadrage vertical et les zones de sécurité des plateformes en jeu, placez votre interface pour la vidéo verticale, puis enregistrez.
+- **Русский:** Рамка кропа 9:16 для YouTube Shorts, TikTok и Instagram Reels: видно вертикальный кроп и безопасные зоны платформ прямо в игре — расставь интерфейс под вертикальное видео и записывай.
+- **한국어:** YouTube Shorts, TikTok, Instagram Reels용 9:16 자르기 프레임: 게임 안에서 세로 자르기 영역과 플랫폼 안전 영역을 보고, 세로 영상에 맞게 UI를 배치한 뒤 녹화하세요.
+- **Português:** Moldura de corte 9:16 para YouTube Shorts, TikTok e Instagram Reels: veja o corte vertical e as zonas seguras das plataformas no jogo, posicione sua interface para vídeo vertical e grave.
+- **简体中文：** 适用于 YouTube Shorts、TikTok 和 Instagram Reels 的 9:16 裁剪框：在游戏中直接看到竖屏裁剪范围和各平台安全区，为竖屏视频摆好界面后再录制。
+- **繁體中文：** 適用於 YouTube Shorts、TikTok 和 Instagram Reels 的 9:16 裁切框：在遊戲中直接看到直式裁切範圍和各平台安全區，為直式影片擺好介面後再錄影。
+
+## More addons for WoW Forever
+
+From the author, for WoW Forever only (client 1.60.1):
+
+- [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever) — time to die (TTD) for WoW Forever: about how many seconds your target and every enemy have left, live in combat, also above their nameplates.
+- [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever) — never waste a mana potion in WoW Forever: the right potion, rune, mana gem or mana spell lights up when it fits your missing mana.

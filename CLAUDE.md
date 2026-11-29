@@ -19,9 +19,11 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
 - **After every change, bump the version** (`VertiCrop.toc`, `ns.VERSION` in `Core.lua`, a new
   `**VertiCrop X.Y.Z**` block on top of `CHANGELOG.md`; a test checks they match) **and hand the
   owner a test zip** built from the committed state:
-  `git archive --format=zip --prefix=VertiCrop/ -o VertiCrop-<version>.zip HEAD -- . ':!tests' ':!tools' ':!docs' ':!.gitignore' ':!.pkgmeta' ':!CURSEFORGE.md' ':!CLAUDE.md'`
+  `git archive --format=zip --prefix=VertiCrop/ -o VertiCrop-<version>.zip HEAD -- . ':!tests' ':!tools' ':!docs' ':!.gitignore' ':!.pkgmeta' ':!CURSEFORGE.md' ':!CLAUDE.md' ':!.github'`
   (same contents as `.pkgmeta` packages).
 - Work on the session branch; `main` changes only through a PR the owner merges (squash).
+- Releases follow the series format in `docs/notes.md` ("Release format"): title, body with the
+  CurseForge link and "More Forever addons", templates zip with every release, changelog sections.
 
 ## Keep in sync on every user-visible change
 

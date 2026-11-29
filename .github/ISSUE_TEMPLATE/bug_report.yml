@@ -1,0 +1,44 @@
+name: Bug report
+description: Something in VertiCrop does not work or looks wrong
+labels: [bug]
+body:
+  - type: dropdown
+    id: client
+    attributes:
+      label: Game version
+      options:
+        - Retail (Midnight)
+        - Classic Era
+        - TBC Anniversary
+        - Wrath or Cataclysm Classic
+        - Mists of Pandaria Classic
+        - WoW Forever
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: VertiCrop version
+      description: The number in the title of the settings window (/vcrop opt).
+  - type: input
+    id: screen
+    attributes:
+      label: Screen resolution and UI scale
+      placeholder: 1920x1080, UI scale 0.71, fullscreen
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you do, what did you expect, what happened?
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: Lua error
+      description: The full text from BugSack (BugGrabber + BugSack), if there is one.
+      render: text
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: Drag a screenshot here if you can (no names or chat, please).

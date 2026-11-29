@@ -7,3 +7,4 @@ ignore:
   - .gitignore
   - CURSEFORGE.md
   - CLAUDE.md
+  - .github
