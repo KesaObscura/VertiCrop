@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "1.5.2"
+ns.VERSION = "1.5.4"
 local PREFIX = "|cff4fc3f7VertiCrop|r: "
 local floor, max, min = math.floor, math.max, math.min
 
@@ -199,6 +199,35 @@ function ns.CropText()
   return text
 end
 
+-- the size a clip of each format is posted in
+ns.OUTPUT = { ["9x16"] = { 1080, 1920 }, ["4x5"] = { 1080, 1350 }, ["1x1"] = { 1080, 1080 },
+  ["16x9"] = { 1920, 1080 } }
+
+-- how much the crop is scaled up to the posted size (2.5 on a 1366x768 laptop in 9:16)
+function ns.CropStretch(d, physW, physH)
+  local w, h = ns.CropPixels(d, physW, physH)
+  if not w then return nil end
+  local out = ns.OUTPUT[ns.Aspect(d.aspect).id]
+  return out[2] / h, out[1], out[2]
+end
+
+-- percentages for video editors and the scale to the posted size; plus a line when the clip
+-- will look soft. nil when the screen size is unknown
+local SOFT = 2 -- from this stretch on a clip looks soft on a phone
+function ns.CropEditorText()
+  local physW, physH = ns.PhysicalSize()
+  local w, h, left, right, top, bottom = ns.CropPixels(ns.db, physW, physH)
+  if not w then return nil end
+  local parts = {}
+  if left + right > 0 then parts[#parts + 1] = L.cropPctLR:format(left / physW * 100, right / physW * 100) end
+  if top + bottom > 0 then parts[#parts + 1] = L.cropPctTB:format(top / physH * 100, bottom / physH * 100) end
+  if #parts == 0 then parts[1] = L.cropPctLR:format(0, 0) end
+  local stretch, ow, oh = ns.CropStretch(ns.db, physW, physH)
+  local text = L.cropEditor:format(table.concat(parts, "; "), stretch, ow, oh)
+  if stretch >= SOFT then return text, L.cropSoft:format(stretch) end
+  return text
+end
+
 ------------------------------------------------------------------------
 -- overlay
 ------------------------------------------------------------------------
@@ -353,6 +382,14 @@ function ns.Set(key, value)
   end
   Validate(ns.db)
   ns.Render()
+  -- once per session: a low resolution makes soft clips, better to know before recording
+  if key == "enabled" and value and not ns.softSaid then
+    local _, soft = ns.CropEditorText()
+    if soft then
+      ns.softSaid = true
+      print(PREFIX .. soft)
+    end
+  end
 end
 
 function ns.Reset()
@@ -445,6 +482,9 @@ SlashCmdList.VERTICROP = function(msg)
     VertiCrop_OpenOptions()
   elseif cmd == "px" then
     Say(ns.CropText())
+    local editor, soft = ns.CropEditorText()
+    if editor then Say(editor) end
+    if soft then Say(soft) end
   elseif cmd == "reset" then
     ns.Reset()
     Say(L.msgReset)

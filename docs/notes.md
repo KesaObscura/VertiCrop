@@ -53,15 +53,19 @@ zones), reap.video and vidpros.com (comparisons, Reels).
   waiting for moderation). `## X-Curse-Project-ID: 1746139` is in the TOC since 1.2.3.
   GitHub About → Website: the CurseForge page.
 
-- GitHub About: "World of Warcraft addon for content creators: an in-game 9:16 crop frame with
-  YouTube Shorts, TikTok and Instagram Reels safe zones. Lay out your UI for vertical video before
-  you hit record. Retail, Classic and WoW Forever. 9 languages."
+- GitHub About (at most 350 characters, 2026-11-28, SEO pass): "World of Warcraft addon for content creators: an in-game 9:16 crop frame with YouTube Shorts, TikTok and Instagram Reels safe zones. Lay out your UI for vertical video, record a clean frame, get exact OBS crop values. Retail, Classic and WoW Forever. 9 languages."
 - GitHub topics: world-of-warcraft, wow-addon, warcraft-addon, lua, wow-classic, wow-forever,
   youtube-shorts, tiktok, instagram-reels, vertical-video, safe-zone, content-creator, streaming,
-  obs, overlay, aspect-ratio. Social preview: `docs/images/social-preview.png`.
-- CurseForge summary (at most 256 characters): "See the 9:16 crop of your vertical video in
-  game: frame, darkened sides and YouTube Shorts, TikTok and Instagram Reels safe zones. Place your
-  UI, record in recording mode, get the crop values for OBS. Retail, Classic and WoW Forever."
+  obs, overlay, aspect-ratio, obs-studio, safe-area, shorts, streamer (20, the maximum; the last
+  four added in the SEO pass 2026-11-28). Social preview: `docs/images/social-preview.png`.
+- CurseForge summary (at most 256 characters, 2026-11-28, SEO pass): "9:16 crop frame for YouTube
+  Shorts, TikTok and Instagram Reels in WoW: see the vertical crop and the apps' safe zones in game,
+  lay out your UI, record a clean frame, get exact OBS crop values. Retail, Classic, WoW Forever."
+- CurseForge page (`CURSEFORGE.md`), the way of Full Mana Forever and Last Breath Forever: no H1
+  (CurseForge shows the name), a bold first line with the search words, a "New in X.Y.Z" line, a
+  line to the other Forever addons near the top and a section at the end, headings with the words
+  people search for, alt texts that describe the picture with them, one section of synonyms
+  ("Looking for a vertical video overlay for WoW?"). Image file names with words (next gallery).
 - CurseForge avatar: `docs/images/logo.png` (400×400). The in-game icon `icon.tga` (64×64,
   32-bit uncompressed TGA) is drawn from the same picture by `tools/preview.py`.
 - CurseForge description images (`CURSEFORGE.md`): 01, 02, 03 from `docs/gallery/` on `main`
@@ -129,3 +133,22 @@ zones), reap.video and vidpros.com (comparisons, Reels).
 - New gallery with real content (raid / PvP with WeakAuras) and a phone with the app's UI on top;
   CurseForge title and summary with the words people search for (Shorts, TikTok, Reels, OBS).
 - Edit Mode layout import strings for 1080p and 1440p (Forever / Retail).
+
+## Pinned comment on CurseForge (2026-11-28)
+
+The other Forever addons have one; the owner pins it in the Comments tab. Text:
+
+> Thanks for trying VertiCrop! Quick start: `/vcrop opt` → choose the format and the platform →
+> lay out your UI inside the yellow safe box → `/vcrop rec` (or your key) and record → crop with
+> the values from `/vcrop px` (in OBS: Edit Transform, Ctrl+E, not a filter).
+>
+> Something looks wrong? Please write your game version (Retail, Classic Era, Forever, ...), your
+> screen resolution and UI scale, and add a screenshot. Lua errors are easiest to read with
+> BugGrabber + BugSack.
+>
+> Missing a format, a platform or a feature? Ask here or on GitHub: features asked for in the
+> comments get built. Safe zone templates for your video editor:
+> https://github.com/KesaObscura/VertiCrop/tree/main/docs/templates
+>
+> Also for WoW Forever: Full Mana Forever (mana potion at the right moment) and Last Breath
+> Forever (time to die).

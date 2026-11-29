@@ -91,6 +91,8 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
 - Words: Russian and French name the safe box "область" / "zone sûre"; "рамка" / "cadre" /
   "Rahmen" / "moldura" is the crop frame only; the combat text box is "окошко" / "Feld" / "boîte"
   / "janela" / "示例窗口" or has no noun ("Combat text starts here").
+- Texts use only characters the game fonts draw: no "→" (a box in the Latin font, 1.5.3), menu
+  paths with ">"; a test checks Locale.lua.
 - `docs/templates/*.png` (editor templates) come from `tools/templates.py`, which reads the
   geometry from `ns.Layout` through `tools/templates.lua`: rerun it when zones or the box change.
 - The overlay is a child of UIParent (hidden with Alt+Z), strata DIALOG, never takes the mouse.
