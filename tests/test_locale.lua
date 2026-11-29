@@ -77,3 +77,11 @@ test("every text in the settings window fits on one line in every language", fun
     end
   end
 end)
+
+test("only characters the game fonts draw (no arrows: the Latin font shows a box)", function()
+  local src = M.read("Locale.lua")
+  ok(not src:find("\226\134\146", 1, true), "no → (U+2192) in Locale.lua")
+  for _, ch in ipairs({ "\226\134\144", "\226\137\165", "\226\137\164" }) do -- ← ≥ ≤
+    ok(not src:find(ch, 1, true), "no arrow or ≥ ≤ in Locale.lua")
+  end
+end)

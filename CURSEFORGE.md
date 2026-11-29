@@ -4,7 +4,7 @@ VertiCrop draws the **9:16 crop frame** over World of Warcraft and marks the **s
 
 One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Cataclysm Classic, Mists of Pandaria Classic and WoW Forever**. Tested in game on **WoW Forever, Classic Era, TBC Anniversary and Mists of Pandaria Classic**; on Retail, tell us how it works for you.
 
-**New in 1.5.3:** crop values in percent and the scale factor for your video editor (CapCut, DaVinci Resolve, Premiere). In 1.5.2: a clean recording key, the right crop advice for OBS and safe zone templates.
+**New in 1.5.4:** crop values in percent and the scale factor for your video editor (CapCut, DaVinci Resolve, Premiere). In 1.5.2: a clean recording key, the right crop advice for OBS and safe zone templates.
 
 *Features asked for in the comments get built. Tell us what you need: comment here or open an issue on [GitHub](https://github.com/KesaObscura/VertiCrop/issues).*
 

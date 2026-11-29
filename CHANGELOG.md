@@ -1,9 +1,10 @@
 # Changelog
 
-**VertiCrop 1.5.3**
+**VertiCrop 1.5.4**
 
 - Crop values for video editors: `/vcrop px` and the tooltip of the crop values also give the cut in percent of the recording (left / right, or top / bottom) and how much to scale it to the posted size (9:16 → 1080 × 1920, 4:5 → 1080 × 1350, 1:1 → 1080 × 1080, 16:9 → 1920 × 1080). On 1920 × 1080 in 9:16: left 34.2 %, right 34.2 %, then ×1.78
 - On a low resolution (a stretch of ×2 or more, for example 1366 × 768: ×2.5) VertiCrop says once per session that the clip will look soft on a phone
+- Texts no longer show a box where an arrow was: the game's Latin font has no "→", the menu paths now read "Options > AddOns"
 
 **VertiCrop 1.5.2**
 
