@@ -53,14 +53,23 @@ zones), reap.video and vidpros.com (comparisons, Reels).
   waiting for moderation). `## X-Curse-Project-ID: 1746139` is in the TOC since 1.2.3.
   GitHub About → Website: the CurseForge page.
 
-- GitHub About (at most 350 characters, 2026-11-28, SEO pass): "World of Warcraft addon for content creators: an in-game 9:16 crop frame with YouTube Shorts, TikTok and Instagram Reels safe zones. Lay out your UI for vertical video, record a clean frame, get exact OBS crop values. Retail, Classic and WoW Forever. 9 languages."
+- GitHub About (at most 350; SEO review 2026-11-29, 303): "9:16 crop frame with YouTube Shorts,
+  TikTok and Instagram Reels safe zones in World of Warcraft (Retail, Classic, WoW Forever). A WoW
+  addon for creators and streamers: lay out your UI for vertical video, record a clean frame, get
+  the OBS crop values and safe zone templates for your editor. 9 languages." (link previews cut
+  About at about 160 characters: the clients must come first.) Website: the CurseForge page.
 - GitHub topics: world-of-warcraft, wow-addon, warcraft-addon, lua, wow-classic, wow-forever,
   youtube-shorts, tiktok, instagram-reels, vertical-video, safe-zone, content-creator, streaming,
-  obs, overlay, aspect-ratio, obs-studio, safe-area, shorts, streamer (20, the maximum; the last
-  four added in the SEO pass 2026-11-28). Social preview: `docs/images/social-preview.png`.
-- CurseForge summary (at most 256 characters, 2026-11-28, SEO pass): "9:16 crop frame for YouTube
-  Shorts, TikTok and Instagram Reels in WoW: see the vertical crop and the apps' safe zones in game,
-  lay out your UI, record a clean frame, get exact OBS crop values. Retail, Classic, WoW Forever."
+  obs, overlay, aspect-ratio, obs-studio, safe-area, shorts, streamer (20, the maximum); SEO review
+  2026-11-29: `lua` (25k repos) -> `world-of-warcraft-addon`, `streaming` (15k) ->
+  `wow-forever-addon` (the series' topic). Keep `wow-classic`: VertiCrop runs on Classic. Social preview: `docs/images/social-preview.png`.
+- CurseForge summary (at most 256; SEO review 2026-11-29, 234, no "exact" by the series' rule):
+  "9:16 crop frame and safe zones for YouTube Shorts, TikTok and Instagram Reels in WoW: lay out
+  your UI for vertical video in game, record a clean frame, get the OBS crop values. For streamers
+  and creators. Retail, Classic, WoW Forever."
+- CurseForge fields: Source = the GitHub repo, Issues = its issues page, no Wiki. Categories: main
+  Audio & Video if offered for WoW, else HUDs; extra HUDs, Miscellaneous; never Development Tools
+  or Twitch Integration.
 - CurseForge page (`CURSEFORGE.md`), the way of Full Mana Forever and Last Breath Forever: no H1
   (CurseForge shows the name), a bold first line with the search words, a "New in X.Y.Z" line, a
   line to the other Forever addons near the top and a section at the end, headings with the words
@@ -85,7 +94,7 @@ zones), reap.video and vidpros.com (comparisons, Reels).
   4. 04_darkening — "Darken the screen outside the frame from 0 to 100 %."
   5. 05_edit_mode — "Works with Edit Mode: save a layout just for recording."
   6. 06_settings — "Everything in one small window: format, platform, safe box, grid,
-     recording mode and the exact crop values for OBS."
+     recording mode and the crop values for OBS in pixels."
   Screenshots taken on WoW Forever 1.60.1 with Full Mana Forever (owner's addon) under the
   character.
 - GitHub release: tag `vX.Y.Z` (the owner creates it), not a pre-release, zip
@@ -134,21 +143,48 @@ zones), reap.video and vidpros.com (comparisons, Reels).
   CurseForge title and summary with the words people search for (Shorts, TikTok, Reels, OBS).
 - Edit Mode layout import strings for 1080p and 1440p (Forever / Retail).
 
-## Pinned comment on CurseForge (2026-11-28)
+## Pinned comment on CurseForge (part of every release; SEO review 2026-11-29)
 
-The other Forever addons have one; the owner pins it in the Comments tab. Text:
+The owner pins it in the Comments tab and updates it with new commands and features. Text:
 
-> Thanks for trying VertiCrop! Quick start: `/vcrop opt` → choose the format and the platform →
-> lay out your UI inside the yellow safe box → `/vcrop rec` (or your key) and record → crop with
-> the values from `/vcrop px` (in OBS: Edit Transform, Ctrl+E, not a filter).
+> Thanks for trying VertiCrop! What changed in each version: the Changelog tab.
+>
+> Quick start: /vcrop opt > choose the format and the platform > lay out your UI inside the yellow
+> safe box > /vcrop rec (or your key) and record > crop with the values from /vcrop px. In OBS:
+> Edit Transform of the game capture (Ctrl+E), not a Crop/Pad filter. In CapCut, DaVinci Resolve or
+> Premiere: /vcrop px also gives the cut in percent and the scale factor.
+>
+> Safe zone templates for your video editor (transparent 1080x1920 PNGs):
+> https://github.com/KesaObscura/VertiCrop/tree/main/docs/templates
 >
 > Something looks wrong? Please write your game version (Retail, Classic Era, Forever, ...), your
 > screen resolution and UI scale, and add a screenshot. Lua errors are easiest to read with
-> BugGrabber + BugSack.
+> BugGrabber + BugSack. Here or on GitHub: https://github.com/KesaObscura/VertiCrop/issues
 >
-> Missing a format, a platform or a feature? Ask here or on GitHub: features asked for in the
-> comments get built. Safe zone templates for your video editor:
-> https://github.com/KesaObscura/VertiCrop/tree/main/docs/templates
+> Playing Retail, Wrath or Cataclysm Classic? Tell us if it works for you: those clients are not
+> confirmed in game yet.
 >
-> Also for WoW Forever: Full Mana Forever (mana potion at the right moment) and Last Breath
-> Forever (time to die).
+> Missing a format, a platform or a feature? Ask here: features asked for in the comments get built.
+>
+> More addons for WoW Forever: Full Mana Forever (never waste a mana potion)
+> https://www.curseforge.com/wow/addons/full-mana-forever and Last Breath Forever (time to die)
+> https://www.curseforge.com/wow/addons/last-breath-forever
+
+## Release format (series style, SEO review 2026-11-29)
+
+- GitHub: tag `vX.Y.Z` (no dot after v), target main, not a pre-release, latest. Assets:
+  `VertiCrop-X.Y.Z.zip` and, with every release and always under this name,
+  `VertiCrop-safe-zone-templates.zip` (so `releases/latest/download/VertiCrop-safe-zone-templates.zip`
+  always works). Title: "VertiCrop X.Y.Z – WoW 9:16 crop frame and Shorts / TikTok / Reels safe
+  zone addon". Body: the bold pitch line, "New in X.Y.Z: …", the install line with the CurseForge
+  link and the client folders, the templates line, the changelog block word for word, the "More
+  Forever addons" line with both links, the bug report line.
+- CurseForge file: Display name `VertiCrop X.Y.Z`, Release, the game versions above; changelog in
+  sections "Asked for by players:" (only when a player really asked), "New:" / "Also new:",
+  "Fixed:", and at the end the line "More addons for WoW Forever from the author: …".
+- Description: the whole `CURSEFORGE.md` when it changed (update its "New in" line each release).
+- The pinned comment: checked with every release.
+- Line for the "More Forever addons" blocks of Full Mana Forever and Last Breath Forever (their
+  sessions add it): "[VertiCrop](https://www.curseforge.com/wow/addons/verticrop): 9:16 crop frame
+  with YouTube Shorts, TikTok and Instagram Reels safe zones in WoW, also on WoW Forever: lay out
+  your UI for vertical video before you record."

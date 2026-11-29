@@ -223,3 +223,21 @@ test("recording mode closes the settings window; /vcrop with a format says it", 
   ok(M.printed[#M.printed]:find(ns.L.msgFormat:format("4:5"), 1, true))
   ok(ns.L.help:find("16:9", 1, true), "the help names the formats")
 end)
+
+test("a click on the crop values opens a box to copy them; it closes with Esc and with the window", function()
+  local ns, win = open({ phys = { 1920, 1080 } })
+  local hover
+  for _, o in ipairs(M.all) do if o.parent == win and o.scripts.OnMouseUp and o.w == 298 then hover = o end end
+  ok(hover, "the crop values react to a click")
+  hover.scripts.OnMouseUp(hover, "LeftButton")
+  local copy = VertiCropCopy
+  ok(copy:IsShown())
+  ok(copy.box:GetText():find("608", 1, true) and copy.box:GetText():find("34.2", 1, true), copy.box:GetText())
+  ok(not copy.box:GetText():find("\n", 1, true), "one line")
+  copy.box.scripts.OnEscapePressed(copy.box)
+  ok(not copy:IsShown(), "Esc closes it")
+  hover.scripts.OnMouseUp(hover, "LeftButton")
+  ns.Set("rec", true)
+  ok(not win:IsShown(), "recording mode closes the window, and the box is its child")
+  eq(copy.parent, win)
+end)

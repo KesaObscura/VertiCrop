@@ -4,6 +4,8 @@
 [![CurseForge](https://img.shields.io/curseforge/dt/1746139?label=CurseForge)](https://www.curseforge.com/wow/addons/verticrop)
 [![License: MIT](https://img.shields.io/github/license/KesaObscura/VertiCrop)](LICENSE)
 
+**Download:** [CurseForge](https://www.curseforge.com/wow/addons/verticrop) (CurseForge app) · [latest release on GitHub](https://github.com/KesaObscura/VertiCrop/releases/latest) · [safe zone templates for your editor](docs/templates)
+
 A World of Warcraft addon for **content creators**. It draws the **9:16 crop frame** of a vertical
 video over the game and marks the **safe zones** of **YouTube Shorts, TikTok and Instagram Reels**:
 the parts the app covers with its top bar, captions and buttons. Place your character, cast bar,
@@ -15,13 +17,17 @@ Classic, Mists of Pandaria Classic and WoW Forever**. 9 languages. Tested in gam
 Classic Era, TBC Anniversary and Mists of Pandaria Classic; on Retail, tell us how it works for
 you.
 
+*Also from the author, for WoW Forever players: [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever)
+(never waste a mana potion) and [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever)
+(time to die).*
+
 ![Lay out your UI for 9:16 in game and see what the phone will show](docs/gallery/01_hero.png)
 
 | Before and after | Layout and recording mode | Works with Edit Mode |
 |---|---|---|
 | ![UI frames outside the crop, then everything inside the safe box](docs/gallery/02_before_after.png) | ![Safe zones while you set up, a clean frame while you record](docs/gallery/03_layout_and_recording.png) | ![A saved Edit Mode layout just for recording](docs/gallery/05_edit_mode.png) |
 
-## Features
+## Features: 9:16 crop frame, Shorts / TikTok / Reels safe zones, OBS crop values
 
 - **9:16 crop frame** in the middle of the screen, full screen height. Also **4:5** (Instagram feed),
   **1:1** and **16:9** for ultrawide screens (21:9, 32:9).
@@ -43,7 +49,8 @@ you.
 - **Crop values for OBS** in pixels: width, height, left, right, and top and bottom when the
   screen is narrower than the format (`/vcrop px` or the settings window). Enter them in the
   crop of the game capture item in OBS (*Edit Transform*, Ctrl+E) or in your video editor; for
-  editors `/vcrop px` also gives the cut in percent and the scale factor to 1080×1920.
+  editors `/vcrop px` also gives the cut in percent and the scale factor to 1080×1920. A click on
+  the values in the settings window puts them into a box to copy (Ctrl+C).
 - Lines stay 1–2 screen pixels thick at any UI scale; the frame follows resolution and UI scale
   changes.
 - **Off at every login**: a tool for setting up and recording, not for playing. `/vcrop` or your
@@ -59,7 +66,7 @@ you.
 The safe zones are **approximate**: they are rounded from measured 1080×1920 layouts of the apps,
 and the apps change their layout from time to time. Check your video in the app before you post.
 
-## How to use it
+## How to make WoW Shorts, TikToks and Reels with VertiCrop
 
 1. `/vcrop opt`, choose the format and the platform.
 2. Move your UI so that what matters is inside the yellow safe box and out of the red. On Retail
@@ -73,7 +80,7 @@ and the apps change their layout from time to time. Check your video in the app 
    and scale it to 1080×1920. On a 1080p screen the 9:16 crop is only 608×1080 (on a 1366×768
    laptop 432×768); a 1440p screen gives a sharper clip.
 
-## Tips for a UI that reads on a phone
+## Tips: a WoW UI layout for Shorts and TikTok that reads on a phone
 
 - Out of the frame: chat, minimap, quest tracker, bags and the micro menu, and every action bar
   you do not press in the clip. They only cost space on a phone screen.
@@ -83,7 +90,7 @@ and the apps change their layout from time to time. Check your video in the app 
   third of your monitor's width.
 - Camera a bit closer than usual, the character slightly below the middle of the frame.
 
-## Recording straight to 9:16 in OBS
+## OBS and your editor: record WoW in 9:16 (vertical canvas, Aitum Vertical)
 
 - **Crop afterwards:** record the full screen with recording mode on, then crop in your editor
   with the values from `/vcrop px`. The crop is centred, so a 9:16 project with "fill" gives the
@@ -126,9 +133,16 @@ and the apps change their layout from time to time. Check your video in the app 
   not take mouse clicks.
 - **Which game versions?** Retail, Classic Era, TBC Anniversary, Wrath and Cataclysm Classic, Mists of Pandaria Classic and WoW Forever, from
   one download.
+- **Which addon shows the YouTube Shorts, TikTok and Reels safe zones in WoW?** VertiCrop: a 9:16
+  crop frame with the safe zones of YouTube Shorts, TikTok and Instagram Reels drawn over the
+  game, on Retail, Classic and WoW Forever, so you can place your UI before you record.
+- **How do I record WoW for TikTok or Shorts in OBS?** Record the full screen with `/vcrop rec`,
+  then crop with the values from `/vcrop px`: in your editor, or in OBS in the crop of the game
+  capture item (Edit Transform, Ctrl+E) on a 1080×1920 canvas. Details above in "OBS and your
+  editor".
 - **Missing a platform or a format?** Open an issue: requests are read.
 
-## Install
+## Install (Retail, Classic, WoW Forever)
 
 Install it from [CurseForge](https://www.curseforge.com/wow/addons/verticrop) (the CurseForge app keeps it up to date), or download a release zip and
 unpack it into `<game folder>/_retail_/Interface/AddOns/` (or `_classic_era_`, `_classic_`, or your
@@ -136,7 +150,7 @@ WoW Forever client folder). The result must be `Interface/AddOns/VertiCrop/Verti
 GitHub's "Download ZIP", rename the folder from `VertiCrop-main` to `VertiCrop`, otherwise the game
 does not load it.
 
-## Bug reports
+## Bug reports and ideas
 
 Please open an [issue](https://github.com/KesaObscura/VertiCrop/issues) with your game version
 (Retail, Classic Era, ...), your screen resolution, what you did and what you expected. Lua errors
@@ -163,6 +177,28 @@ the release zip (see `.pkgmeta`).
 
 **Translations**: all texts are in `Locale.lua`. Every language must have exactly the keys of `enUS`
 with the same `%d` placeholders; `tests/run.lua` checks that.
+
+## In your language
+
+- **Deutsch:** 9:16-Zuschnittrahmen für YouTube Shorts, TikTok und Instagram Reels: sieh den Hochkant-Zuschnitt und die sicheren Zonen der Plattformen im Spiel, platziere deine UI für Hochkantvideos und nimm auf.
+- **Español:** Marco de recorte 9:16 para YouTube Shorts, TikTok e Instagram Reels: ve el recorte vertical y las zonas seguras de las plataformas en el juego, coloca tu interfaz para vídeo vertical y graba.
+- **Français:** Cadre de recadrage 9:16 pour YouTube Shorts, TikTok et Instagram Reels : voyez le recadrage vertical et les zones de sécurité des plateformes en jeu, placez votre interface pour la vidéo verticale, puis enregistrez.
+- **Русский:** Рамка кропа 9:16 для YouTube Shorts, TikTok и Instagram Reels: видно вертикальный кроп и безопасные зоны платформ прямо в игре — расставь интерфейс под вертикальное видео и записывай.
+- **한국어:** YouTube Shorts, TikTok, Instagram Reels용 9:16 자르기 프레임: 게임 안에서 세로 자르기 영역과 플랫폼 안전 영역을 보고, 세로 영상에 맞게 UI를 배치한 뒤 녹화하세요.
+- **Português:** Moldura de corte 9:16 para YouTube Shorts, TikTok e Instagram Reels: veja o corte vertical e as zonas seguras das plataformas no jogo, posicione sua interface para vídeo vertical e grave.
+- **简体中文:** 适用于 YouTube Shorts、TikTok 和 Instagram Reels 的 9:16 裁剪框：在游戏中直接看到竖屏裁剪范围和各平台安全区，为竖屏视频摆好界面后再录制。
+- **繁體中文:** 適用於 YouTube Shorts、TikTok 和 Instagram Reels 的 9:16 裁切框：在遊戲中直接看到直式裁切範圍和各平台安全區，為直式影片擺好介面後再錄影。
+
+## More Forever addons
+
+From the author, for WoW Forever only (client 1.60.1):
+
+- [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever) — time to die
+  (TTD) for WoW Forever: about how many seconds your target and every enemy have left, live in
+  combat, also above their nameplates.
+- [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever) — never waste a
+  mana potion in WoW Forever: the right potion, rune, mana gem or mana spell lights up when it fits
+  your missing mana.
 
 ## License
 

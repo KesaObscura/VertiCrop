@@ -1,5 +1,10 @@
 # Changelog
 
+**VertiCrop 1.5.5**
+
+New:
+- Copy the crop values: a click on them in the settings window puts them into a box, Ctrl+C copies the whole line (size, left and right, the percent and the scale factor for your video editor), Esc or Enter closes it. Paste them into your notes, OBS or your editor instead of typing
+
 **VertiCrop 1.5.4**
 
 - Crop values for video editors: `/vcrop px` and the tooltip of the crop values also give the cut in percent of the recording (left / right, or top / bottom) and how much to scale it to the posted size (9:16 → 1080 × 1920, 4:5 → 1080 × 1350, 1:1 → 1080 × 1080, 16:9 → 1920 × 1080). On 1920 × 1080 in 9:16: left 34.2 %, right 34.2 %, then ×1.78

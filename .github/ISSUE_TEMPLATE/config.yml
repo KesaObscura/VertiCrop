@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and comments on CurseForge
+    url: https://www.curseforge.com/wow/addons/verticrop
+    about: Ask on the CurseForge page; features asked for in the comments get built.
