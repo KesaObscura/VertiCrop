@@ -4,7 +4,7 @@ VertiCrop draws the **9:16 crop frame** over World of Warcraft and marks the **s
 
 ![9:16 crop frame with YouTube Shorts, TikTok and Instagram Reels safe zones in World of Warcraft; on the phone: the cropped vertical video](https://raw.githubusercontent.com/KesaObscura/VertiCrop/main/docs/gallery/01_hero.png)
 
-**New in 1.5.5:** click the crop values in the settings to copy them (Ctrl+C). In 1.5.4: the values in percent and the scale factor for your video editor (CapCut, DaVinci Resolve, Premiere).
+**New in 1.5.6:** every change in the settings shows the overlay at once, recording mode from the settings tells you how to end it (with your key), the platform has its own heading. In 1.5.5: click the crop values to copy them (Ctrl+C).
 
 One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Cataclysm Classic, Mists of Pandaria Classic and WoW Forever** (see *Tested so far*).
 
@@ -80,7 +80,7 @@ The safe zones are rounded from measured 1080×1920 layouts of YouTube Shorts, T
 - **WoW Forever 1.60.1:** at the launch, on 1.5.2: combat text mover in combat, after Alt+Z and loading screens, the addon menu at the minimap, Options > AddOns, the recording key, Reset.
 - **Classic Era 1.15.9, TBC Anniversary 2.5.6, Mists of Pandaria Classic 5.5.4:** loads, settings, dead zones, safe box, recording mode, icon.
 - **OBS crop** checked to the pixel on a 1920×1080 recording.
-- **Not confirmed in game yet:** Retail (Midnight), Wrath and Cataclysm Classic. Playing one? Tell us in the comments.
+- **Not confirmed in game yet:** Retail (Midnight, also the 12.1.7 PTR), Wrath and Cataclysm Classic. Playing one? Tell us in the comments.
 
 ## FAQ
 

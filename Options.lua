@@ -6,20 +6,25 @@ local floor = math.floor
 -- differ between Retail, Classic and Forever. Only textures every client ships are used.
 local win
 local checks, radios = {}, {}
-local slider, sliderText, cropText, zonesNote, moveButton
+local slider, sliderText, cropText, zonesNote, moveButton, platHead
 local refreshing = false
 
 local TEXT_ON, TEXT_OFF = { 1, 1, 1 }, { 0.5, 0.5, 0.5 }
 
-local function Tip(f, title, text)
+-- hover: an optional texture shown while the mouse is over f (shows that it can be clicked)
+local function Tip(f, title, text, hover)
   f:SetScript("OnEnter", function(self)
+    if hover then hover:Show() end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText(type(title) == "function" and title() or title, 1, 1, 1)
     if type(text) == "function" then text = text() end
     if text then GameTooltip:AddLine(text, 0.9, 0.82, 0.5, true) end
     GameTooltip:Show()
   end)
-  f:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  f:SetScript("OnLeave", function()
+    if hover then hover:Hide() end
+    GameTooltip:Hide()
+  end)
   if f.SetMotionScriptsWhileDisabled then f:SetMotionScriptsWhileDisabled(true) end
 end
 
@@ -34,6 +39,16 @@ local function Line(parent, layer, r, g, b, a)
   local t = parent:CreateTexture(nil, layer)
   t:SetColorTexture(r, g, b, a)
   return t
+end
+
+-- a change in the window shows the overlay, so you see what it did; the overlay checkbox itself,
+-- recording mode (shows it anyway) and moving the combat text are not about the overlay
+local OWN = { enabled = true, rec = true, ctMove = true }
+local function Change(key, value)
+  if not OWN[key] and ns.db and not ns.db.enabled then ns.db.enabled = true end
+  ns.Set(key, value)
+  -- the window closes in recording mode: say how to end it
+  if key == "rec" and value and ns.SayRecHow then ns.SayRecHow() end
 end
 
 -- checkbox bound to a boolean setting
@@ -51,7 +66,7 @@ local function Check(parent, key, label, tip, x, y)
   cb:SetHitRectInsets(0, -230, 0, 0)
   cb:SetScript("OnClick", function(self)
     if refreshing then return end
-    ns.Set(key, self:GetChecked() and true or false)
+    Change(key, self:GetChecked() and true or false)
   end)
   Tip(cb, label, tip)
   cb.key = key
@@ -83,7 +98,7 @@ local function Radio(parent, key, value, label, tip, x, y)
   cb:SetHitRectInsets(0, -200, 0, 0)
   cb:SetScript("OnClick", function()
     if refreshing then return end
-    ns.Set(key, value)
+    Change(key, value)
   end)
   Tip(cb, label, tip)
   cb.key, cb.value = key, value
@@ -110,6 +125,7 @@ function ns.RefreshOptions()
     cb:SetChecked(d[cb.key] == cb.value)
     if cb.key == "platform" then SetActive(cb, (d.zones or d.box) and is916) end
   end
+  if (d.zones or d.box) and is916 then platHead:SetTextColor(1, 0.82, 0) else platHead:SetTextColor(0.5, 0.5, 0.5) end
   if is916 then zonesNote:Hide() else zonesNote:Show() end
   slider:SetValue(d.alpha)
   sliderText:SetText(L.optAlpha:format(d.alpha))
@@ -136,7 +152,7 @@ end
 
 local function Build()
   win = CreateFrame("Frame", "VertiCropOptions", UIParent)
-  win:SetSize(330, 662)
+  win:SetSize(330, 684)
   win:SetPoint("RIGHT", UIParent, "RIGHT", -40, 0)
   -- the place the window was dragged to last time
   local pos = ns.db and ns.db.pos
@@ -196,18 +212,23 @@ local function Build()
     Radio(win, "aspect", a.id, L[a.label], L.tipAspect, 18, y - 2 - 20 * i)
   end
 
+  -- the platform has its own heading: the dead zones and the safe box below both use it
   y = y - 2 - 20 * (#ns.ASPECTS + 1) - 8
-  Check(win, "zones", L.optZones, L.tipZones, 12, y)
+  platHead = Text(win, "GameFontNormal", L.optPlatform)
+  platHead:SetPoint("TOPLEFT", 16, y)
   for i, p in ipairs(ns.PLATFORMS) do
-    local r = Radio(win, "platform", p.id, p.name or L.platAll, L.tipPlatform, 40, y - 8 - 20 * i)
+    local r = Radio(win, "platform", p.id, p.name or L.platAll, L.tipPlatform, 18, y - 2 - 20 * i)
     Tip(r, L.optPlatform .. ": " .. (p.name or L.platAll), L.tipPlatform)
   end
-  local box = Check(win, "box", L.optBox, L.tipBox, 12, y - 14 - 20 * (#ns.PLATFORMS + 1))
+
+  y = y - 2 - 20 * (#ns.PLATFORMS + 1) - 8
+  Check(win, "zones", L.optZones, L.tipZones, 12, y)
+  local box = Check(win, "box", L.optBox, L.tipBox, 12, y - 26)
   box.onColor = { 1, 0.82, 0.1 }
   zonesNote = Text(win, "GameFontDisableSmall", L.zonesNote)
-  zonesNote:SetPoint("TOPLEFT", 42, y - 44 - 20 * (#ns.PLATFORMS + 1))
+  zonesNote:SetPoint("TOPLEFT", 42, y - 52)
 
-  y = y - 164
+  y = y - 76
   Check(win, "grid", L.optGrid, L.tipGrid, 12, y)
   Check(win, "labels", L.optLabels, L.tipLabels, 12, y - 26)
 
@@ -230,7 +251,7 @@ local function Build()
   end)
   slider:SetScript("OnValueChanged", function(_, value)
     if refreshing then return end
-    ns.Set("alpha", floor(value / 5 + 0.5) * 5)
+    Change("alpha", floor(value / 5 + 0.5) * 5)
   end)
   Tip(slider, function() return L.optAlpha:format(ns.db.alpha) end, L.tipAlpha)
 
@@ -241,11 +262,15 @@ local function Build()
   cropHover:SetPoint("TOPLEFT", cropText, "TOPLEFT")
   cropHover:SetSize(298, 38)
   cropHover:EnableMouse(true)
+  -- a light band under the values while the mouse is over them: they can be clicked
+  local cropHl = Line(cropHover, "ARTWORK", 0.31, 0.76, 0.97, 0.14)
+  cropHl:SetPoint("TOPLEFT", -4, 3); cropHl:SetPoint("BOTTOMRIGHT", 4, -3)
+  cropHl:Hide()
   Tip(cropHover, ns.CropText, function()
     local editor, soft = ns.CropEditorText()
     return L.tipCropInfo .. (editor and ("\n\n" .. editor) or "") .. (soft and ("\n\n" .. soft) or "")
       .. "\n\n" .. L.tipCopy
-  end)
+  end, cropHl)
   -- a click puts the values into a box to copy (WoW has no clipboard API: Ctrl+C in an edit box);
   -- a child of the window, so it closes with it and never ends up in a recording
   local copy = CreateFrame("Frame", "VertiCropCopy", win)

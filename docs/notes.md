@@ -2,11 +2,12 @@
 
 ## Interface numbers in VertiCrop.toc
 
-`## Interface: 120105, 120100, 50504, 40402, 38002, 30405, 20506, 11509, 16001`
+`## Interface: 120107, 120105, 120100, 50504, 40402, 38002, 30405, 20506, 11509, 16001`
 
 | Number | Client | Status |
 |---|---|---|
 | 16001 | WoW Forever 1.60.1 | confirmed, also at the launch on 2026-11-05 (same as Full Mana Forever and FloorCraft) |
+| 120107 | Retail 12.1.7 | PTR in late November 2026; ticked on CurseForge by the owner since 1.5.4 ("let them test"), in the TOC since 1.5.6; not checked in game |
 | 120105 / 120100 | Retail (Midnight) 12.1.5 / 12.1.0 | 12.1.5 offered by CurseForge (2026-10-15), not checked in game |
 | 50504 | Mists of Pandaria Classic 5.5.4 | confirmed in game (1.3.1, 2026-10-15): loads, icon, settings entry, dead zones, safe box, recording mode, tooltips, OBS values on two lines |
 | 40402 | Cataclysm Classic 4.4.2 | probably not live anywhere any more (owner, 2026-10-15); kept, costs nothing |
@@ -15,7 +16,7 @@
 | 20506 | TBC Anniversary 2.5.6 | confirmed in game (1.3.1, 2026-10-15): loads, icon, settings entry, dead zones, safe box, recording mode |
 | 11509 | Classic Era 1.15.9 | confirmed in game (1.3.0, 2026-10-15): loads, settings, recording mode, icon |
 
-Game versions to tick on CurseForge for each file: 12.1.5, 1.60.1, 1.15.9, 2.5.6, 3.4.5, 3.80.2,
+Game versions to tick on CurseForge for each file: 12.1.7, 12.1.5, 1.60.1, 1.15.9, 2.5.6, 3.4.5, 3.80.2,
 4.4.2, 5.5.4 (the list CurseForge offered on 2026-10-15). Interface number = major·10000 +
 minor·100 + patch.
 
