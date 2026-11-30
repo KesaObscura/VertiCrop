@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "1.5.5"
+ns.VERSION = "1.5.6"
 local PREFIX = "|cff4fc3f7VertiCrop|r: "
 local floor, max, min = math.floor, math.max, math.min
 
@@ -404,6 +404,18 @@ function ns.Reset()
 end
 
 local function Say(msg) print(PREFIX .. msg) end
+
+-- recording mode from the settings window: the window closes, so say how to end it, with the key
+-- if one is bound (GetBindingText gives the game's own name of the key in the player's language)
+function ns.SayRecHow()
+  local key = GetBindingKey and GetBindingKey("VERTICROP_REC")
+  if key then
+    if GetBindingText then key = GetBindingText(key) or key end
+    Say(L.msgRecOn .. " " .. L.msgRecKey:format(key))
+  else
+    Say(L.msgRecOn .. " " .. L.msgRecNoKey)
+  end
+end
 
 function VertiCrop_Toggle()
   ns.Set("enabled", not ns.db.enabled)

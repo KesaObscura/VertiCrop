@@ -241,3 +241,58 @@ test("a click on the crop values opens a box to copy them; it closes with Esc an
   ok(not win:IsShown(), "recording mode closes the window, and the box is its child")
   eq(copy.parent, win)
 end)
+
+test("a change in the window shows the overlay; the overlay checkbox itself does not", function()
+  local ns = open()
+  ns.Set("enabled", false)
+  M.click(find("CheckButton", "platform", "tiktok"))
+  eq(ns.db.enabled, true, "platform")
+  eq(find("CheckButton", "enabled"):GetChecked(), true, "the checkbox follows")
+  M.click(find("CheckButton", "enabled"))
+  eq(ns.db.enabled, false, "unticking the overlay keeps it off")
+  M.click(find("CheckButton", "grid"))
+  eq(ns.db.enabled, true, "grid")
+  ns.Set("enabled", false)
+  controls("Slider")[1]:SetValue(30)
+  eq(ns.db.alpha, 30); eq(ns.db.enabled, true, "darkness")
+  ns.Set("enabled", false)
+  M.click(find("CheckButton", "ctMove"))
+  eq(ns.db.enabled, false, "moving the combat text is not about the overlay")
+end)
+
+test("recording mode from the checkbox says in the chat how to end it", function()
+  local ns = open()
+  M.click(find("CheckButton", "rec"))
+  eq(ns.db.rec, true)
+  local last = M.printed[#M.printed]
+  ok(last:find(ns.L.msgRecNoKey, 1, true), "no key bound: /vcrop rec and where to bind one: " .. last)
+  ns = open()
+  _G.GetBindingKey = function(cmd) return cmd == "VERTICROP_REC" and "SHIFT-F9" or nil end
+  _G.GetBindingText = function(k) return k == "SHIFT-F9" and "Shift-F9" or k end
+  M.click(find("CheckButton", "rec"))
+  last = M.printed[#M.printed]
+  ok(last:find(ns.L.msgRecKey:format("Shift-F9"), 1, true), "the bound key in the game's words: " .. last)
+  _G.GetBindingKey, _G.GetBindingText = nil, nil
+end)
+
+test("the platform has its own heading, greyed out with the platform choice", function()
+  local ns, win = open()
+  local head
+  for _, o in ipairs(M.all) do if o.parent == win and o.text == ns.L.optPlatform then head = o end end
+  ok(head, "heading")
+  M.click(find("CheckButton", "aspect", "1x1"))
+  eq(head.textColor and head.textColor[1], 0.5, "grey without 9:16")
+end)
+
+test("the crop values light up under the mouse: they can be clicked", function()
+  local _, win = open({ phys = { 1920, 1080 } })
+  local hover
+  for _, o in ipairs(M.all) do if o.parent == win and o.scripts.OnMouseUp and o.w == 298 then hover = o end end
+  local hl
+  for _, o in ipairs(M.all) do if o.parent == hover and o.kind == "Texture" then hl = o end end
+  ok(hl and not hl:IsShown(), "hidden at first")
+  hover.scripts.OnEnter(hover)
+  ok(hl:IsShown(), "shown under the mouse")
+  hover.scripts.OnLeave(hover)
+  ok(not hl:IsShown())
+end)
