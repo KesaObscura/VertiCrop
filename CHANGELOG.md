@@ -3,7 +3,7 @@
 **VertiCrop 1.5.6**
 
 Easier to use:
-- A change in the settings window shows the overlay, so you see right away what it did (format, platform, dead zones, safe box, grid, labels, darkness). Only the "Show overlay" checkbox switches it off
+- A change in the settings window shows the overlay, so you see right away what it did (format, platform, dead zones, safe box, grid, labels, darkness). Unticking "Show overlay" hides it as before
 - Recording mode from the checkbox says in the chat how to end it: with your recording key (its name is in the line) or `/vcrop rec`. The settings window closes in recording mode, so the checkbox is out of reach then
 - "Platform" has its own heading above the platform choice, "Dead zones" and "Safe box" follow below it. The heading is greyed out with the platforms when neither is shown or the format is not 9:16, and "Only for 9:16." stands next to it. The window grows by only 4 pixels and still fits at the largest UI scale (1.15)
 - The crop values light up under the mouse: a click opens them to copy
