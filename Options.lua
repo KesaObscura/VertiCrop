@@ -152,7 +152,7 @@ end
 
 local function Build()
   win = CreateFrame("Frame", "VertiCropOptions", UIParent)
-  win:SetSize(330, 684)
+  win:SetSize(330, 666)
   win:SetPoint("RIGHT", UIParent, "RIGHT", -40, 0)
   -- the place the window was dragged to last time
   local pos = ns.db and ns.db.pos
@@ -216,6 +216,10 @@ local function Build()
   y = y - 2 - 20 * (#ns.ASPECTS + 1) - 8
   platHead = Text(win, "GameFontNormal", L.optPlatform)
   platHead:SetPoint("TOPLEFT", 16, y)
+  -- why platforms, dead zones and safe box are greyed out: on the heading's line, keeps the window
+  -- short enough for UI scale 1.15 (about 668 high)
+  zonesNote = Text(win, "GameFontDisableSmall", L.zonesNote)
+  zonesNote:SetPoint("LEFT", platHead, "RIGHT", 8, 0)
   for i, p in ipairs(ns.PLATFORMS) do
     local r = Radio(win, "platform", p.id, p.name or L.platAll, L.tipPlatform, 18, y - 2 - 20 * i)
     Tip(r, L.optPlatform .. ": " .. (p.name or L.platAll), L.tipPlatform)
@@ -225,10 +229,8 @@ local function Build()
   Check(win, "zones", L.optZones, L.tipZones, 12, y)
   local box = Check(win, "box", L.optBox, L.tipBox, 12, y - 26)
   box.onColor = { 1, 0.82, 0.1 }
-  zonesNote = Text(win, "GameFontDisableSmall", L.zonesNote)
-  zonesNote:SetPoint("TOPLEFT", 42, y - 52)
 
-  y = y - 76
+  y = y - 58
   Check(win, "grid", L.optGrid, L.tipGrid, 12, y)
   Check(win, "labels", L.optLabels, L.tipLabels, 12, y - 26)
 
