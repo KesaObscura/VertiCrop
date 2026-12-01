@@ -296,3 +296,70 @@ test("the crop values light up under the mouse: they can be clicked", function()
   hover.scripts.OnLeave(hover)
   ok(not hl:IsShown())
 end)
+
+test("tooltips name the bound key, or where to bind one", function()
+  local ns = open()
+  local function tip(f)
+    f.scripts.OnEnter(f)
+    return table.concat(GameTooltip.lines or {}, " ")
+  end
+  local rec, overlay = find("CheckButton", "rec"), find("CheckButton", "enabled")
+  ok(tip(rec):find(ns.L.tipNoKey, 1, true), "no key bound")
+  _G.GetBindingKey = function(cmd)
+    return ({ VERTICROP_REC = "SHIFT-F9", VERTICROP_TOGGLE = "F8", VERTICROP_OPTIONS = "CTRL-F8" })[cmd]
+  end
+  _G.GetBindingText = function(k) return (k:gsub("SHIFT", "Shift"):gsub("CTRL", "Ctrl")) end
+  ok(tip(rec):find(ns.L.tipKey:format("Shift-F9"), 1, true), "recording key")
+  ok(tip(overlay):find(ns.L.tipKey:format("F8"), 1, true), "overlay key")
+  local close
+  for _, o in ipairs(controls("Button")) do if o.scripts.OnEnter and not o.text then close = o end end
+  ok(close and tip(close):find(ns.L.tipKey:format("Ctrl-F8"), 1, true), "settings key on the close button")
+  _G.GetBindingKey, _G.GetBindingText = nil, nil
+end)
+
+test("/vcrop shorts, tiktok, reels, all pick the platform in 9:16 and show the overlay", function()
+  local ns = M.load({ off = true })
+  ns.db.aspect = "4x5"
+  SlashCmdList.VERTICROP("tiktok")
+  eq(ns.db.platform, "tiktok"); eq(ns.db.aspect, "9x16"); eq(ns.db.enabled, true)
+  ok(M.printed[#M.printed]:find(ns.L.msgPlatform:format("TikTok"), 1, true), M.printed[#M.printed])
+  SlashCmdList.VERTICROP("ALL")
+  eq(ns.db.platform, "all")
+  ok(M.printed[#M.printed]:find(ns.L.msgPlatform:format(ns.L.platAll), 1, true))
+  ok(ns.L.help:find("tiktok", 1, true), "the help names them")
+end)
+
+test("a new window size with the overlay on says the new crop values once, a second later", function()
+  local ns = M.load({ phys = { 1920, 1080 } })
+  local n = #M.printed
+  _G.GetPhysicalScreenSize = function() return 2560, 1440 end
+  M.fire("DISPLAY_SIZE_CHANGED")
+  ns.sizeWatch.scripts.OnUpdate(ns.sizeWatch, 0.5)
+  eq(#M.printed, n, "not while the window is still being dragged")
+  ns.sizeWatch.scripts.OnUpdate(ns.sizeWatch, 0.6)
+  eq(#M.printed, n + 1)
+  local line = M.printed[#M.printed]
+  ok(line:find(ns.L.msgSize:format(2560, 1440), 1, true) and line:find("810", 1, true), line)
+  M.fire("UI_SCALE_CHANGED")
+  ns.sizeWatch.scripts.OnUpdate(ns.sizeWatch, 1.1)
+  eq(#M.printed, n + 1, "same pixel size: nothing to say")
+  ns.Set("enabled", false)
+  _G.GetPhysicalScreenSize = function() return 1920, 1080 end
+  M.fire("DISPLAY_SIZE_CHANGED")
+  ns.sizeWatch.scripts.OnUpdate(ns.sizeWatch, 1.1)
+  eq(#M.printed, n + 1, "overlay off: no line")
+  ns.Set("enabled", true); ns.CheckSize()
+  eq(#M.printed, n + 1, "and no stale line when it comes back")
+end)
+
+test("tooltip texts from functions are new on every hover (crop values after a format change)", function()
+  local ns, win = open({ phys = { 1920, 1080 } })
+  local hover
+  for _, o in ipairs(M.all) do if o.parent == win and o.scripts.OnMouseUp and o.w == 298 then hover = o end end
+  hover.scripts.OnEnter(hover)
+  ok(table.concat(GameTooltip.lines, " "):find("34.2", 1, true), "9:16 editor values")
+  ns.Set("aspect", "1x1")
+  GameTooltip.lines = {}
+  hover.scripts.OnEnter(hover)
+  ok(not table.concat(GameTooltip.lines, " "):find("34.2", 1, true), "1:1 values, not the old 9:16 ones")
+end)

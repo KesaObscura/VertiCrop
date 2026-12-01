@@ -59,7 +59,9 @@ you.
   at the minimap on Retail and WoW Forever (left click: settings, right click: overlay on/off). Every option explains
   itself on hover.
 - **Key bindings** (*Options → Key Bindings*, entries starting with "VertiCrop:"): overlay on/off, recording mode on/off,
-  settings.
+  settings. The tooltips in the settings window name the keys you bound.
+- **Window size warning**: when the game window gets another size while the overlay is on, the new crop values
+  come in the chat.
 - 9 languages: English, Deutsch, Español, Français, Русский, 한국어, Português, 简体中文, 繁體中文.
   The addon follows your game language.
 
@@ -118,6 +120,7 @@ and the apps change their layout from time to time. Check your video in the app 
 | `/vcrop opt` | settings window |
 | `/vcrop px` | crop values for OBS in pixels |
 | `/vcrop 9:16` / `4:5` / `1:1` / `16:9` | switch the format |
+| `/vcrop shorts` / `tiktok` / `reels` / `all` | switch the platform (in 9:16) |
 | `/vcrop reset` | all settings back to the defaults |
 
 `/verticrop` works as well.

@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "1.5.6"
+ns.VERSION = "1.5.7"
 local PREFIX = "|cff4fc3f7VertiCrop|r: "
 local floor, max, min = math.floor, math.max, math.min
 
@@ -407,10 +407,22 @@ local function Say(msg) print(PREFIX .. msg) end
 
 -- recording mode from the settings window: the window closes, so say how to end it, with the key
 -- if one is bound (GetBindingText gives the game's own name of the key in the player's language)
+-- the key bound to one of our bindings, in the game's words, or nil
+function ns.KeyName(binding)
+  local key = GetBindingKey and GetBindingKey(binding)
+  if not key then return end
+  return GetBindingText and GetBindingText(key) or key
+end
+
+-- last tooltip line: the bound key, or where to bind one
+function ns.KeyLine(binding)
+  local key = ns.KeyName(binding)
+  return key and L.tipKey:format(key) or L.tipNoKey
+end
+
 function ns.SayRecHow()
-  local key = GetBindingKey and GetBindingKey("VERTICROP_REC")
+  local key = ns.KeyName("VERTICROP_REC")
   if key then
-    if GetBindingText then key = GetBindingText(key) or key end
     Say(L.msgRecOn .. " " .. L.msgRecKey:format(key))
   else
     Say(L.msgRecOn .. " " .. L.msgRecNoKey)
@@ -501,6 +513,16 @@ SlashCmdList.VERTICROP = function(msg)
     ns.Reset()
     Say(L.msgReset)
   else
+    -- /vcrop shorts, tiktok, reels, all: the platform, in 9:16 (zones exist only there)
+    for _, p in ipairs(ns.PLATFORMS) do
+      if cmd == p.id then
+        ns.db.enabled = true
+        ns.db.aspect = "9x16"
+        ns.Set("platform", p.id)
+        Say(L.msgPlatform:format(p.name or L.platAll))
+        return
+      end
+    end
     for _, a in ipairs(ns.ASPECTS) do
       if cmd == a.short then
         ns.db.enabled = true
@@ -552,4 +574,43 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
   end
   ns.Render()
 end)
-UIParent:HookScript("OnSizeChanged", function() ns.Render() end)
+
+-- The game window changed size while the overlay is on: the OBS crop values set earlier are wrong
+-- now. One chat line with the new values, a second after the last change (dragging a window
+-- border fires many size events).
+local lastW, lastH
+local sizeWatch = CreateFrame("Frame")
+sizeWatch:Hide()
+local waited = 0
+function ns.CheckSize()
+  local w, h = ns.PhysicalSize()
+  if not w then return end -- old clients: no pixel size, no crop values
+  if lastW and (w ~= lastW or h ~= lastH) and ns.db and ns.db.enabled then
+    Say(L.msgSize:format(w, h) .. " " .. ns.CropText():gsub("\n", " | "))
+  end
+  lastW, lastH = w, h
+end
+sizeWatch:SetScript("OnUpdate", function(self, elapsed)
+  waited = waited + (elapsed or 0)
+  if waited >= 1 then
+    self:Hide()
+    ns.CheckSize()
+  end
+end)
+function ns.SizeChanged()
+  waited = 0
+  sizeWatch:Show()
+end
+ns.sizeWatch = sizeWatch
+
+events:HookScript("OnEvent", function(_, event)
+  if event == "PLAYER_ENTERING_WORLD" then
+    if not lastW then ns.CheckSize() end -- the size the player starts with
+  elseif event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED" then
+    ns.SizeChanged()
+  end
+end)
+UIParent:HookScript("OnSizeChanged", function()
+  ns.Render()
+  ns.SizeChanged()
+end)

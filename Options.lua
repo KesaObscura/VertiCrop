@@ -17,8 +17,10 @@ local function Tip(f, title, text, hover)
     if hover then hover:Show() end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText(type(title) == "function" and title() or title, 1, 1, 1)
-    if type(text) == "function" then text = text() end
-    if text then GameTooltip:AddLine(text, 0.9, 0.82, 0.5, true) end
+    -- a function is asked on every hover (keys, crop values and states change)
+    local t = text
+    if type(t) == "function" then t = t() end
+    if t then GameTooltip:AddLine(t, 0.9, 0.82, 0.5, true) end
     GameTooltip:Show()
   end)
   f:SetScript("OnLeave", function()
@@ -199,11 +201,16 @@ local function Build()
   local close = CreateFrame("Button", nil, win, "UIPanelCloseButton")
   close:SetPoint("TOPRIGHT", 2, 2)
   close:SetScript("OnClick", function() win:Hide() end)
-  Tip(close, L.optClose)
+  Tip(close, L.optClose, function() return ns.KeyLine("VERTICROP_OPTIONS") end)
 
   local y = -56
-  Check(win, "enabled", L.optEnabled, L.tipEnabled, 12, y)
-  Check(win, "rec", L.optRec, L.tipRec, 12, y - 26)
+  -- the tooltips name the key bound to the same thing (or where to bind one)
+  Check(win, "enabled", L.optEnabled, function()
+    return L.tipEnabled .. "\n\n" .. ns.KeyLine("VERTICROP_TOGGLE")
+  end, 12, y)
+  Check(win, "rec", L.optRec, function()
+    return L.tipRec .. "\n\n" .. ns.KeyLine("VERTICROP_REC")
+  end, 12, y - 26)
 
   y = y - 62
   local fmt = Text(win, "GameFontNormal", L.optAspect)
