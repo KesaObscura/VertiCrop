@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "1.5.7"
+ns.VERSION = "1.5.8"
 local PREFIX = "|cff4fc3f7VertiCrop|r: "
 local floor, max, min = math.floor, math.max, math.min
 
@@ -362,6 +362,7 @@ local function Validate(d)
   d.platform = ns.Platform(d.platform).id
   return d
 end
+ns.Validate = Validate
 
 function ns.Set(key, value)
   if key == "ctMove" and ns.SetCombatTextMove then
@@ -404,14 +405,27 @@ function ns.Reset()
 end
 
 local function Say(msg) print(PREFIX .. msg) end
+ns.Say = Say
 
 -- recording mode from the settings window: the window closes, so say how to end it, with the key
 -- if one is bound (GetBindingText gives the game's own name of the key in the player's language)
--- the key bound to one of our bindings, in the game's words, or nil
+-- the key bound to one of our bindings, readable ("Shift-F5", "Ctrl-Mouse Button 4"), or nil.
+-- GetBindingText gave the raw "SHIFT-F5" in game (1.5.7): modifiers are written here, the key
+-- itself takes the game's own name where it has one (KEY_BUTTON4, KEY_SPACE, KEY_NUMPAD1, ...)
+local MODS = { SHIFT = "Shift", CTRL = "Ctrl", ALT = "Alt", META = "Cmd" }
 function ns.KeyName(binding)
   local key = GetBindingKey and GetBindingKey(binding)
-  if not key then return end
-  return GetBindingText and GetBindingText(key) or key
+  if type(key) ~= "string" or key == "" then return end
+  local out = {}
+  local mod, rest = key:match("^(%a+)%-(.+)$")
+  while mod and MODS[mod] do
+    out[#out + 1] = MODS[mod]
+    key = rest
+    mod, rest = key:match("^(%a+)%-(.+)$")
+  end
+  local name = _G["KEY_" .. key]
+  out[#out + 1] = (type(name) == "string" and name ~= "") and name or key
+  return table.concat(out, "-")
 end
 
 -- last tooltip line: the bound key, or where to bind one
@@ -509,6 +523,8 @@ SlashCmdList.VERTICROP = function(msg)
     local editor, soft = ns.CropEditorText()
     if editor then Say(editor) end
     if soft then Say(soft) end
+  elseif cmd == "selftest" then
+    if ns.SelfTest then ns.SelfTest((msg or ""):lower():find("stop", 1, true) ~= nil) end
   elseif cmd == "reset" then
     ns.Reset()
     Say(L.msgReset)

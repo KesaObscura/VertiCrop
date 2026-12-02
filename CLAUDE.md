@@ -5,7 +5,7 @@ One zip for Retail, Classic Era, TBC Anniversary, Wrath/Cata Classic, Mists Clas
 `## Interface`). Plain Lua 5.1 (no `goto`, no `//`), no libraries, no Blizzard templates for
 checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTemplate` and
 `UIPanelCloseButton` exist everywhere). Files load in TOC order: `Locale.lua` → `Core.lua` →
-`TextMover.lua` → `Options.lua`; `Bindings.xml` is loaded by the game.
+`TextMover.lua` → `Options.lua` → `SelfTest.lua`; `Bindings.xml` is loaded by the game.
 
 ## Rules
 
@@ -15,6 +15,10 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
 - **Every user-visible text in all 9 locale tables** of `Locale.lua` (esMX uses esES).
   Platform names and slash command words stay English.
 - **Every control that can be clicked has a tooltip**; a test walks the settings window.
+- **`/vcrop selftest` grows with the addon** (owner, 2026-12-02, like FMF and LBF): every new
+  setting gets a step in `SelfTest.lua` (`KEYS` and a step) or goes into `SKIP` with a reason; a
+  test checks every `ns.DEFAULTS` key. New windows, boxes and texts built on demand get a step too.
+  The owner's test plan of every release runs it out of combat and in combat.
 - **Run the tests after every change:** `lua5.1 tests/run.lua` must end with `0 failed`.
 - **After every change, bump the version** (`VertiCrop.toc`, `ns.VERSION` in `Core.lua`, a new
   `**VertiCrop X.Y.Z**` block on top of `CHANGELOG.md`; a test checks they match) **and hand the
