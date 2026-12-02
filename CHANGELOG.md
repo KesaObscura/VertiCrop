@@ -1,5 +1,15 @@
 # Changelog
 
+**VertiCrop 1.5.7**
+
+New:
+- `/vcrop shorts`, `/vcrop tiktok`, `/vcrop reels` and `/vcrop all` switch the platform: in 9:16 with the overlay shown, and say it in the chat. The help lists them
+- The tooltips of "Show overlay", "Recording mode" and the close button of the settings name the key you bound for it, or where to bind one (Options > Key Bindings, "VertiCrop:")
+- Window size warning: when the game window gets another size while the overlay is on, VertiCrop says the new size and the new crop values in the chat, a second after the last change. The values in OBS are from the old size then
+
+Fixed:
+- Tooltips that change (the crop values, the "Move..." button, now the keys) showed what they said at the first hover all session long: after switching to 1:1 the crop tooltip still had the 9:16 editor values. They are new on every hover now
+
 **VertiCrop 1.5.6**
 
 Easier to use:

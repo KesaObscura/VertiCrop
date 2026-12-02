@@ -136,6 +136,9 @@ zones), reap.video and vidpros.com (comparisons, Reels).
   the checkbox says in chat how to end it (with the key); Russian "оверлей" for the overlay
   ("рамка" is the crop frame only); the copy click is visible; "Platform" gets its own heading;
   the assigned keys in the tooltips; `/vcrop shorts|tiktok|reels|all`; a window-size warning.
+  Done: 1.5.6 (overlay on change, recording line, "оверлей", platform heading, copy hover) and
+  1.5.7 (keys in tooltips, platform commands, window-size line: physical size compared a second
+  after the last size event, only while the overlay is on; Tip asks function texts on every hover).
 - After the raids (1.6.0), concept C: a mode row Off / Layout / Recording (later Stream) instead
   of the two checkboxes, format and platform as rows of buttons, sections with headings
   (Frame, What to show, OBS and editor, Combat text, later Recording and stream). All settings
@@ -143,6 +146,17 @@ zones), reap.video and vidpros.com (comparisons, Reels).
 
 ## TODO after 1.5.x (owner, 2026-11-03, from the streamer review)
 
+- Own section in the game's key bindings (owner, 2026-12-02): `Bindings.xml` uses
+  `category="ADDONS"`, so the three keys sit in the shared "AddOns" list; other addons (Questie,
+  LayerSwap) have their own collapsible section through their own `category` name. Try
+  `category="VertiCrop"` after the raids, check in game on Classic and Forever how old and new key
+  binding screens show it, then decide whether the "VertiCrop: " prefix in the names can go.
+- 1.5.8: the key name in the tooltips came out raw in game ("SHIFT-F5", 1.5.7, owner,
+  2026-12-02): `GetBindingText(key)` without a prefix does not turn it into the game's words on
+  that client. Try `GetBindingText(key, "KEY_")` and keep a readable fallback (Shift-F5); check
+  on Classic and Forever.
+- 1.5.8: the window size line repeats itself in Russian ("кроп для OBS изменился. Кроп для OBS:
+  ..."): say only the new size and then the crop values (seen in game, 1.5.7 test build).
 - Streaming mode: corner marks outside the frame instead of the darkening and the full border,
   or a "border" checkbox (all three reviewers). New setting, 9 languages.
 - Separate darkening for recording mode (frames kept outside the crop, healer raid frames).
@@ -150,7 +164,6 @@ zones), reap.video and vidpros.com (comparisons, Reels).
 - Layout "facecam on top + game below" with the platform zones counted from the whole phone.
 - Crop values as percentages and the stretch factor in `/vcrop px` and the window; a warning on
   low resolutions (1366×768: 432×768, ×2.5).
-- Warn in the chat when the window size changes while the overlay is on (OBS crop is outdated).
 - New gallery with real content (raid / PvP with WeakAuras) and a phone with the app's UI on top;
   CurseForge title and summary with the words people search for (Shorts, TikTok, Reels, OBS).
 - Edit Mode layout import strings for 1080p and 1440p (Forever / Retail).

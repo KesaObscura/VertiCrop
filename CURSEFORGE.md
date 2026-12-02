@@ -4,7 +4,7 @@ VertiCrop draws the **9:16 crop frame** over World of Warcraft and marks the **s
 
 ![9:16 crop frame with YouTube Shorts, TikTok and Instagram Reels safe zones in World of Warcraft; on the phone: the cropped vertical video](https://raw.githubusercontent.com/KesaObscura/VertiCrop/main/docs/gallery/01_hero.png)
 
-**New in 1.5.6:** every change in the settings shows the overlay at once, recording mode from the settings tells you how to end it (with your key), the platform has its own heading. In 1.5.5: click the crop values to copy them (Ctrl+C).
+**New in 1.5.7:** `/vcrop shorts`, `tiktok`, `reels`, `all` switch the platform, the tooltips name your keys, and a new game window size gives the new crop values in the chat. In 1.5.6: every change in the settings shows the overlay at once.
 
 One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Cataclysm Classic, Mists of Pandaria Classic and WoW Forever** (see *Tested so far*).
 
@@ -25,7 +25,8 @@ One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Ca
 - **Sharp at any UI scale**: lines are 1–2 screen pixels thick, the frame follows resolution and UI scale changes.
 - **Off at every login**: a tool for setting up and recording, not for playing — `/vcrop` or your key binding switches it on, all other settings are kept.
 - **Settings window** with an explanation on every option: `/vcrop opt`, the game's *Options > AddOns*, or, on Retail and WoW Forever, the addon menu at the minimap (left click: settings, right click: overlay on/off).
-- **Key bindings**: overlay on/off, recording mode on/off, settings.
+- **Key bindings**: overlay on/off, recording mode on/off, settings; the tooltips in the settings name your keys.
+- **Window size warning**: change the size of the game window while the overlay is on and VertiCrop says the new crop values in the chat.
 - Never moves your frames: it only draws on top of the screen and lets every mouse click through (only the game's combat text moves, if you tick *Move combat text*).
 - 9 languages: English, Deutsch, Español, Français, Русский, 한국어, Português, 简体中文, 繁體中文.
 
@@ -65,6 +66,7 @@ One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Ca
 | `/vcrop opt` | settings window |
 | `/vcrop px` | crop values for OBS in pixels |
 | `/vcrop 9:16` / `4:5` / `1:1` / `16:9` | switch the format |
+| `/vcrop shorts` / `tiktok` / `reels` / `all` | switch the platform (in 9:16) |
 | `/vcrop reset` | all settings back to the defaults |
 
 ## Looking for a vertical video overlay for WoW?
