@@ -151,6 +151,10 @@ zones), reap.video and vidpros.com (comparisons, Reels).
   LayerSwap) have their own collapsible section through their own `category` name. Try
   `category="VertiCrop"` after the raids, check in game on Classic and Forever how old and new key
   binding screens show it, then decide whether the "VertiCrop: " prefix in the names can go.
+- 1.5.8: the key name in the tooltips came out raw in game ("SHIFT-F5", 1.5.7, owner,
+  2026-12-02): `GetBindingText(key)` without a prefix does not turn it into the game's words on
+  that client. Try `GetBindingText(key, "KEY_")` and keep a readable fallback (Shift-F5); check
+  on Classic and Forever.
 - 1.5.8: the window size line repeats itself in Russian ("кроп для OBS изменился. Кроп для OBS:
   ..."): say only the new size and then the crop values (seen in game, 1.5.7 test build).
 - Streaming mode: corner marks outside the frame instead of the darkening and the full border,
