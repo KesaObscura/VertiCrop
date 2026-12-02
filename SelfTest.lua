@@ -142,7 +142,11 @@ do
   local function Finish(stopped)
     local db = ns.db
     timer:Hide()
-    if run.oldHandler and seterrorhandler then seterrorhandler(run.oldHandler) end
+    -- the handler from before the test comes back only if ours is still the current one: an addon
+    -- that set its own during the test keeps it
+    if run.oldHandler and seterrorhandler and geterrorhandler and geterrorhandler() == run.handler then
+      seterrorhandler(run.oldHandler)
+    end
     pcall(Tidy)
     Restore(db, db.selftestBackup)
     db.selftestBackup = nil
@@ -218,10 +222,12 @@ do
     if geterrorhandler and seterrorhandler then
       local old = geterrorhandler()
       run.oldHandler = old
-      seterrorhandler(function(e, ...)
-        if tostring(e):find("VertiCrop", 1, true) then return Note(e) end
+      -- after the test (if another addon wrapped this handler) it only passes errors on
+      run.handler = function(e, ...)
+        if run and tostring(e):find("VertiCrop", 1, true) then return Note(e) end
         if old then return old(e, ...) end
-      end)
+      end
+      seterrorhandler(run.handler)
     end
     ns.Say(L.stStart:format(#run.steps, math.ceil(#run.steps * STEP)))
     Next()

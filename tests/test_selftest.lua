@@ -121,3 +121,26 @@ test("during the self-test only VertiCrop's errors are caught; other addons' go 
   ok(not printed("not ours"))
   _G.geterrorhandler, _G.seterrorhandler = nil, nil
 end)
+
+test("an error handler another addon sets during the self-test stays after it", function()
+  local ns = M.load()
+  local handler, passed = nil, {}
+  local base = function(e) passed[#passed + 1] = e end
+  _G.geterrorhandler = function() return handler or base end
+  _G.seterrorhandler = function(h) handler = h end
+  ns.SelfTest()
+  local ours = handler
+  ok(ours and ours ~= base)
+  local theirs = function(e) return ours(e) end -- e.g. a bug catcher loaded late, wrapping ours
+  handler = theirs
+  drive(ns)
+  ok(handler == theirs, "not overwritten with the one from before the test")
+  -- after the test ours, still called by theirs, passes even our own errors on (no silent list)
+  theirs("Interface/AddOns/VertiCrop/Core.lua:1: after the test")
+  eq(passed[#passed], "Interface/AddOns/VertiCrop/Core.lua:1: after the test")
+  -- nobody changed it: the old one comes back
+  handler = nil
+  ns.SelfTest(); drive(ns)
+  ok(handler == base)
+  _G.geterrorhandler, _G.seterrorhandler = nil, nil
+end)
