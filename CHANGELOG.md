@@ -3,7 +3,7 @@
 **VertiCrop 1.5.8**
 
 Raid ready:
-- `/vcrop selftest`: every setting in turn for half a second (formats, platforms, zones, recording mode, combat text, the settings window with every tooltip, the copy box), about 18 seconds, out of combat or in combat. At the end your settings are back and the chat says "No errors" or lists each error with the step it came from, ready for a bug report. `/vcrop selftest stop` ends it early; a /reload in the middle brings your settings back too
+- `/vcrop selftest`: every setting in turn for half a second (formats, platforms, zones, recording mode, combat text, the settings window with every tooltip, the copy box), about 18 seconds, out of combat or in combat. At the end your settings are back and the chat says "No errors" or lists each error with the step it came from, ready for a bug report. `/vcrop selftest stop` ends it early; a /reload in the middle brings your settings back too. Lua errors of other addons still reach BugSack during the test
 - Key names in the tooltips and the recording line read like the game's menus: "Shift-F5" instead of "SHIFT-F5"; mouse buttons and special keys use the game's own names
 - The window size line says the new size once: "the game window is now 1196 × 673. Crop for OBS: ..."
 
