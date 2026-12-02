@@ -97,7 +97,7 @@ The safe zones are rounded from measured 1080×1920 layouts of YouTube Shorts, T
 
 ## Bug reports
 
-Please include your game version, your screen resolution, what you did and what you expected. Lua errors are easiest to read with BugGrabber + BugSack.
+Please include your game version, your screen resolution, what you did and what you expected, and the lines of `/vcrop selftest` (about 18 seconds, it checks every setting and names any error; your settings come back). Lua errors are easiest to read with BugGrabber + BugSack.
 
 Source code and issues: [GitHub](https://github.com/KesaObscura/VertiCrop).
 

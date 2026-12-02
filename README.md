@@ -157,8 +157,9 @@ does not load it.
 ## Bug reports and ideas
 
 Please open an [issue](https://github.com/KesaObscura/VertiCrop/issues) with your game version
-(Retail, Classic Era, ...), your screen resolution, what you did and what you expected. Lua errors
-are easiest to read with BugGrabber + BugSack.
+(Retail, Classic Era, ...), your screen resolution, what you did and what you expected, and the
+lines of `/vcrop selftest` (about 18 seconds: it checks every setting, names any error and gives
+your settings back). Lua errors are easiest to read with BugGrabber + BugSack.
 
 ## Development
 
