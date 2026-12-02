@@ -4,7 +4,7 @@ VertiCrop draws the **9:16 crop frame** over World of Warcraft and marks the **s
 
 ![9:16 crop frame with YouTube Shorts, TikTok and Instagram Reels safe zones in World of Warcraft; on the phone: the cropped vertical video](https://raw.githubusercontent.com/KesaObscura/VertiCrop/main/docs/gallery/01_hero.png)
 
-**New in 1.5.7:** `/vcrop shorts`, `tiktok`, `reels`, `all` switch the platform, the tooltips name your keys, and a new game window size gives the new crop values in the chat. In 1.5.6: every change in the settings shows the overlay at once.
+**New in 1.5.8:** `/vcrop selftest` checks every setting in your game in about 18 seconds and names any error, key names read like the game's menus. In 1.5.7: `/vcrop tiktok` (or `shorts`, `reels`, `all`) picks the platform.
 
 One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Cataclysm Classic, Mists of Pandaria Classic and WoW Forever** (see *Tested so far*).
 
@@ -67,6 +67,7 @@ One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Ca
 | `/vcrop px` | crop values for OBS in pixels |
 | `/vcrop 9:16` / `4:5` / `1:1` / `16:9` | switch the format |
 | `/vcrop shorts` / `tiktok` / `reels` / `all` | switch the platform (in 9:16) |
+| `/vcrop selftest` | self-test: every setting in turn, then your settings back and the errors, if any (`/vcrop selftest stop` ends it) |
 | `/vcrop reset` | all settings back to the defaults |
 
 ## Looking for a vertical video overlay for WoW?

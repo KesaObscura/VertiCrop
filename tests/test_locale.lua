@@ -34,7 +34,7 @@ end)
 
 test("every key used in the code exists, and every key is used", function()
   local en = strings().enUS
-  local code = M.read("Core.lua") .. M.read("TextMover.lua") .. M.read("Options.lua")
+  local code = M.read("Core.lua") .. M.read("TextMover.lua") .. M.read("Options.lua") .. M.read("SelfTest.lua")
   for k in code:gmatch("L%.([%a_][%w_]*)") do ok(en[k], "missing key " .. k) end
   for k in pairs(en) do
     local used = code:find("L%." .. k .. "[^%w_]") or code:find('"' .. k .. '"')

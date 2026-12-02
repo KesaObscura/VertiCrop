@@ -121,6 +121,7 @@ and the apps change their layout from time to time. Check your video in the app 
 | `/vcrop px` | crop values for OBS in pixels |
 | `/vcrop 9:16` / `4:5` / `1:1` / `16:9` | switch the format |
 | `/vcrop shorts` / `tiktok` / `reels` / `all` | switch the platform (in 9:16) |
+| `/vcrop selftest` | self-test: every setting in turn, then your settings back and the errors, if any (`/vcrop selftest stop` ends it) |
 | `/vcrop reset` | all settings back to the defaults |
 
 `/verticrop` works as well.

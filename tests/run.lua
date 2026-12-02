@@ -8,7 +8,7 @@ function T.near(a, b, msg) if math.abs(a - b) > 1e-6 then error((msg or "") .. "
 function T.ok(v, msg) if not v then error(msg or "expected true", 2) end end
 _G.T = T
 local dir = arg[0]:match("^(.*)run%.lua$") or "./"
-for _, f in ipairs({ "test_core.lua", "test_ui.lua", "test_locale.lua", "test_meta.lua" }) do
+for _, f in ipairs({ "test_core.lua", "test_ui.lua", "test_locale.lua", "test_meta.lua", "test_selftest.lua" }) do
   assert(loadfile(dir .. f))()
 end
 for _, t in ipairs(tests) do
