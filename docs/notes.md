@@ -146,6 +146,13 @@ zones), reap.video and vidpros.com (comparisons, Reels).
 
 ## TODO after 1.5.x (owner, 2026-11-03, from the streamer review)
 
+- Own section in the game's key bindings (owner, 2026-12-02): `Bindings.xml` uses
+  `category="ADDONS"`, so the three keys sit in the shared "AddOns" list; other addons (Questie,
+  LayerSwap) have their own collapsible section through their own `category` name. Try
+  `category="VertiCrop"` after the raids, check in game on Classic and Forever how old and new key
+  binding screens show it, then decide whether the "VertiCrop: " prefix in the names can go.
+- 1.5.8: the window size line repeats itself in Russian ("кроп для OBS изменился. Кроп для OBS:
+  ..."): say only the new size and then the crop values (seen in game, 1.5.7 test build).
 - Streaming mode: corner marks outside the frame instead of the darkening and the full border,
   or a "border" checkbox (all three reviewers). New setting, 9 languages.
 - Separate darkening for recording mode (frames kept outside the crop, healer raid frames).
