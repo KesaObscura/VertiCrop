@@ -64,10 +64,11 @@ zones), reap.video and vidpros.com (comparisons, Reels).
   obs, overlay, aspect-ratio, obs-studio, safe-area, shorts, streamer (20, the maximum); SEO review
   2026-11-29: `lua` (25k repos) -> `world-of-warcraft-addon`, `streaming` (15k) ->
   `wow-forever-addon` (the series' topic). Keep `wow-classic`: VertiCrop runs on Classic. Social preview: `docs/images/social-preview.png`.
-- CurseForge summary (at most 256; SEO review 2026-11-29, 234, no "exact" by the series' rule):
-  "9:16 crop frame and safe zones for YouTube Shorts, TikTok and Instagram Reels in WoW: lay out
-  your UI for vertical video in game, record a clean frame, get the OBS crop values. For streamers
-  and creators. Retail, Classic, WoW Forever."
+- CurseForge summary (at most 256; 2026-12-05, 203, no "exact" by the series' rule; search snippets
+  show about the first 155 characters, so "OBS crop values" comes before the clients, which were
+  cut off at 160 before): "9:16 crop frame and Shorts / TikTok / Reels safe zones in WoW: lay out
+  your UI for vertical video, record a clean frame, get the OBS crop values. Retail, Classic, WoW
+  Forever. For streamers and creators."
 - CurseForge fields: Source = the GitHub repo, Issues = its issues page, no Wiki. Categories: main
   Audio & Video if offered for WoW, else HUDs; extra HUDs, Miscellaneous; never Development Tools
   or Twitch Integration.
