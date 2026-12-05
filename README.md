@@ -132,6 +132,7 @@ and the apps change their layout from time to time. Check your video in the app 
   addon draws sits outside the frame, and the crop cuts it away. If you also keep the full 16:9
   recording or stream it, switch the overlay off with `/vcrop` (at 0 % darkening the thin border
   still shows).
+- **How do I set up my WoW UI for TikTok, YouTube Shorts or Reels?** Show the overlay with `/vcrop` and pick the app with `/vcrop tiktok` (or `shorts`, `reels`, `all`). Red marks what the app covers, the yellow safe box what stays visible. Move your unit frames, cast bar and action bars into the yellow box with Edit Mode (Retail, WoW Forever) or your UI addon (Classic), then press the recording key.
 - **Does it change my UI?** No. It only draws on top of the screen; it never moves, hides or
   resizes other frames (only the game's combat text, if you tick *Move combat text*), and it does
   not take mouse clicks.
