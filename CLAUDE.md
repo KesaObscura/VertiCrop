@@ -69,6 +69,10 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
   `SetFrameStrata("HIGH")`. The mover box's top edge is the start point; the real
   text follows it during the drag. The mock records every field write (`M.ctWrites`, must stay empty).
   Target text (over enemies) is drawn by the engine and is not moved.
+- Self-test (`SelfTest.lua`): the steps run with `ns.quiet` (no chat lines from `ns.Say`, so every
+  addon chat line goes through `ns.Say`); a test cut off by /reload or logout is restored by
+  `ns.SelfTestRecover`, called from Core's first PLAYER_ENTERING_WORLD after enabled/rec are set
+  (one handler: the game gives no fixed order between frames); Reset ends a running test first.
 - At login `enabled` and `rec` are set off (ADDON_LOADED); after a /reload
   (PLAYER_ENTERING_WORLD isReloadingUi) they come back (owner, 2026-10-22). Reset keeps
   `enabled`, `seen`, `news` and `pos`. Chat lines come after the loading screen: msgFirst on a new

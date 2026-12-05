@@ -384,16 +384,18 @@ function ns.Set(key, value)
   Validate(ns.db)
   ns.Render()
   -- once per session: a low resolution makes soft clips, better to know before recording
-  if key == "enabled" and value and not ns.softSaid then
+  if key == "enabled" and value and not ns.softSaid and not ns.quiet then
     local _, soft = ns.CropEditorText()
     if soft then
       ns.softSaid = true
-      print(PREFIX .. soft)
+      ns.Say(soft)
     end
   end
 end
 
 function ns.Reset()
+  -- a running self-test ends first and gives the player's settings back, then they are reset
+  if ns.SelfTestRunning and ns.SelfTestRunning() then ns.SelfTest(true) end
   -- the first-install message, the window position and whether the overlay is shown are not
   -- settings: they stay
   local seen, news, pos, enabled = ns.db.seen, ns.db.news, ns.db.pos, ns.db.enabled
@@ -404,7 +406,8 @@ function ns.Reset()
   ns.Render()
 end
 
-local function Say(msg) print(PREFIX .. msg) end
+-- ns.quiet: the self-test's steps switch things on and off, their chat lines would only confuse
+local function Say(msg) if not ns.quiet then print(PREFIX .. msg) end end
 ns.Say = Say
 
 -- recording mode from the settings window: the window closes, so say how to end it, with the key
@@ -578,6 +581,9 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
     if arg2 and saved then -- isReloadingUi: not a login
       ns.db.enabled, ns.db.rec = saved.enabled, saved.rec
     end
+    -- a self-test cut off by the /reload or logout: here, after the lines above, so the step's
+    -- enabled/rec values saved in VertiCropDB never win (frames get one event in no fixed order)
+    if ns.SelfTestRecover then ns.SelfTestRecover(arg2) end
     -- chat lines after the loading screen, where they are not lost among the login messages
     if not ns.db.seen then
       ns.db.seen, ns.db.news = true, NEWS

@@ -4,7 +4,7 @@ VertiCrop draws the **9:16 crop frame** over World of Warcraft and marks the **s
 
 ![9:16 crop frame with YouTube Shorts, TikTok and Instagram Reels safe zones in World of Warcraft; on the phone: the cropped vertical video](https://raw.githubusercontent.com/KesaObscura/VertiCrop/main/docs/gallery/01_hero.png)
 
-**New in 1.5.8:** `/vcrop selftest` checks every setting in your game in about 18 seconds and names any error, key names read like the game's menus. In 1.5.7: `/vcrop tiktok` (or `shorts`, `reels`, `all`) picks the platform.
+**New in 1.5.8:** `/vcrop selftest` checks every setting in your game in about 18 seconds and names any error; key names read like the game's menus. In 1.5.7: `/vcrop tiktok` (or `shorts`, `reels`, `all`) picks the platform.
 
 One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Cataclysm Classic, Mists of Pandaria Classic and WoW Forever** (see *Tested so far*).
 

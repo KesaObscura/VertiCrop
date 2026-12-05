@@ -310,12 +310,12 @@ local function Build()
   box:SetScript("OnEditFocusLost", function() copy:Hide() end)
   copy.box = box
   Tip(copy, L.copyHint)
-  function ns.ShowCopy()
+  function ns.ShowCopy(noFocus)
     local editor = ns.CropEditorText()
     local text = ns.CropText():gsub("\n", " | ") .. (editor and (" | " .. editor) or "")
     copy:Show()
     box:SetText(text)
-    box:SetFocus()
+    if noFocus then box:ClearFocus() else box:SetFocus() end
     box:HighlightText()
   end
   cropHover:SetScript("OnMouseUp", function() ns.ShowCopy() end)

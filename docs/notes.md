@@ -154,6 +154,16 @@ zones), reap.video and vidpros.com (comparisons, Reels).
 - Done in 1.5.8: key names formatted by VertiCrop (modifiers Shift/Ctrl/Alt/Cmd, the key from the
   game's `KEY_*` strings), because `GetBindingText(key)` gave "SHIFT-F5" in game; the window size
   line no longer repeats "crop for OBS"; `/vcrop selftest` (`SelfTest.lua`, about 35 steps of 0.5 s).
+- From the 1.5.8 bug hunt (2026-12-05), left for after the raids:
+  - "No errors" can be wrong when an error addon keeps its own handler (`seterrorhandler` blocked or
+    replaced during the test): check `geterrorhandler() == run.handler` and say where the errors went
+    (new line, 9 languages). Not checked in game whether BugGrabber does this.
+  - Combat text mode "scroll down" (`floatingCombatTextFloatMode_v2` = "2"): the game starts the text
+    from the top of the font string, the sample "-123" still moves up. Read the CVar in TextMover.lua.
+  - A combat text box open before the self-test is not open again after it.
+  - zhCN/zhTW: no space after "。" when msgRecKey follows msgRecOn; decimal comma in de/fr/es/ru/pt
+    for the shown values (not in the copy line); "Strg" instead of "Ctrl" on German clients (check
+    `CTRL_KEY_TEXT` in game first); tooltips name only the first key bound (`GetBindingKey`).
 - Streaming mode: corner marks outside the frame instead of the darkening and the full border,
   or a "border" checkbox (all three reviewers). New setting, 9 languages.
 - Separate darkening for recording mode (frames kept outside the crop, healer raid frames).
