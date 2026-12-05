@@ -144,3 +144,65 @@ test("an error handler another addon sets during the self-test stays after it", 
   ok(handler == base)
   _G.geterrorhandler, _G.seterrorhandler = nil, nil
 end)
+
+test("reset during the self-test ends it first; the test can run again", function()
+  local ns = M.load()
+  custom(ns)
+  ns.SelfTest()
+  drive(ns, 3)
+  SlashCmdList.VERTICROP("reset")
+  ok(not ns.SelfTestRunning(), "the test ended")
+  ok(printed(ns.L.stStopped:format(3, #ns.SelfTestSteps(), 2, ns.L.stNoCombat)), table.concat(M.printed, "\n"))
+  -- the reset wins over the backup
+  eq(ns.db.aspect, ns.DEFAULTS.aspect); eq(ns.db.alpha, ns.DEFAULTS.alpha); eq(ns.db.ctMove, false)
+  eq(ns.db.selftestBackup, nil)
+  ok(not ns.selfTestTimer:IsShown(), "no timer left")
+  -- a backup lost some other way does not lock the test either
+  M.printed = {}
+  ns.SelfTest()
+  drive(ns, 2)
+  ns.db.selftestBackup = nil
+  drive(ns)
+  ok(not ns.SelfTestRunning(), "ended")
+  ok(printed(ns.L.stNoErrors), table.concat(M.printed, "\n"))
+  SlashCmdList.VERTICROP("selftest stop")
+  ok(printed(ns.L.stNotRunning))
+end)
+
+test("the steps print nothing in chat, only the test's own lines", function()
+  local ns = M.load({ selfText = false }) -- the game's self combat text off: steps would say so
+  M.printed = {}
+  ns.SelfTest()
+  drive(ns)
+  for _, l in ipairs(M.printed) do
+    ok(not l:find(ns.L.msgRecOn, 1, true) and not l:find(ns.L.msgCTOff, 1, true)
+      and not l:find(ns.L.msgRecOff, 1, true), "chat line from a step: " .. l)
+  end
+  eq(#M.printed, 1 + 3 + 1, table.concat(M.printed, "\n")) -- start, 10/20/30 of 35, done
+  -- outside the test the lines are back
+  ns.SetCombatTextMove(true)
+  ok(printed(ns.L.msgCTOff), "combat text off said again outside the test")
+end)
+
+test("a self-test that runs into combat later says in combat", function()
+  local ns = M.load()
+  _G.InCombatLockdown = function() return false end
+  ns.SelfTest()
+  drive(ns, 4)
+  _G.InCombatLockdown = function() return true end
+  drive(ns)
+  _G.InCombatLockdown = nil
+  ok(printed(ns.L.stCombat), table.concat(M.printed, "\n"))
+end)
+
+test("a /reload during a recording step leaves the overlay as the player had it", function()
+  local ns = M.load({ off = true })
+  local idx
+  for i, s in ipairs(ns.SelfTestSteps()) do if s.name == "rec in 9x16" then idx = i end end
+  ns.SelfTest()
+  drive(ns, idx - 1)
+  eq(ns.db.rec, true, "the step is on"); eq(ns.db.enabled, true)
+  ns = M.load({ db = VertiCropDB, reload = true, off = true })
+  eq(ns.db.enabled, false); eq(ns.db.rec, false)
+  ok(printed(ns.L.stCut))
+end)

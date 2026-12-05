@@ -164,7 +164,7 @@ your settings back). Lua errors are easiest to read with BugGrabber + BugSack.
 ## Development
 
 Plain Lua 5.1, no libraries. Files load in TOC order: `Locale.lua` → `Core.lua` → `TextMover.lua` →
-`Options.lua`;
+`Options.lua` → `SelfTest.lua`;
 `Bindings.xml` is loaded by the game. Checkboxes, radio buttons and the slider are built from
 textures every client ships, not from Blizzard templates, because those differ between game
 versions.

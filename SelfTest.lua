@@ -22,9 +22,13 @@ do
     return b
   end
 
+  -- only the KEYS, only when there is a backup (a hand-edited or missing one must not break the test)
   local function Restore(db, b)
-    for k, v in pairs(b) do
-      if v == NIL then db[k] = nil else db[k] = v end
+    if type(b) == "table" then
+      for _, k in ipairs(KEYS) do
+        local v = b[k]
+        if v == NIL then db[k] = nil elseif v ~= nil then db[k] = v end
+      end
     end
     ns.Validate(db)
   end
@@ -77,7 +81,7 @@ do
     add("copy box", function(db)
       on(db)
       ns.ToggleOptions(true)
-      ns.ShowCopy()
+      ns.ShowCopy(true) -- without the keyboard focus: the test may run in combat
     end)
     -- the texts built from the screen size and the key bindings
     add("crop values in every format", function(db)
@@ -141,23 +145,26 @@ do
 
   local function Finish(stopped)
     local db = ns.db
+    -- the test ends here whatever fails below: never "already running" without a timer
+    local r = run
+    run = nil
+    ns.quiet = false
     timer:Hide()
     -- the handler from before the test comes back only if ours is still the current one: an addon
     -- that set its own during the test keeps it
-    if run.oldHandler and seterrorhandler and geterrorhandler and geterrorhandler() == run.handler then
-      seterrorhandler(run.oldHandler)
+    if r.oldHandler and seterrorhandler and geterrorhandler and geterrorhandler() == r.handler then
+      seterrorhandler(r.oldHandler)
     end
     pcall(Tidy)
     Restore(db, db.selftestBackup)
     db.selftestBackup = nil
-    if ns.OptionsShown and ns.OptionsShown() ~= run.window then pcall(ns.ToggleOptions, run.window) end
+    if ns.OptionsShown and ns.OptionsShown() ~= r.window then pcall(ns.ToggleOptions, r.window) end
     pcall(Draw)
-    local done, total = run.i - 1, #run.steps
+    local done, total = r.i - 1, #r.steps
     if not stopped then done = total end
-    local where = run.combat and L.stCombat or L.stNoCombat
-    local secs = math.floor(run.time + 0.5)
-    local errors = run.errors
-    run = nil
+    local where = r.combat and L.stCombat or L.stNoCombat
+    local secs = math.floor(r.time + 0.5)
+    local errors = r.errors
     if stopped then
       ns.Say(L.stStopped:format(done, total, secs, where))
     else
@@ -178,7 +185,11 @@ do
     if run.i > 1 and (run.i - 1) % 10 == 0 then
       ns.Say(L.stProgress:format(run.i - 1, #run.steps))
     end
-    -- back to the player's settings, the window closed, then this step's values on top
+    -- "in combat" when any step ran in combat, not only the first
+    if InCombatLockdown and InCombatLockdown() == true then run.combat = true end
+    -- back to the player's settings, the window closed, then this step's values on top; no chat
+    -- lines from the steps (recording mode on/off, combat text off)
+    ns.quiet = true
     local ok, err = pcall(Tidy)
     if not ok then Note(err) end
     Restore(db, db.selftestBackup)
@@ -192,6 +203,7 @@ do
       ok, err = pcall(ns.RefreshOptions)
       if not ok then Note(err) end
     end
+    ns.quiet = false
     run.wait = 0
     timer:Show()
   end
@@ -205,6 +217,8 @@ do
       Next()
     end
   end)
+
+  function ns.SelfTestRunning() return run ~= nil end
 
   function ns.SelfTest(stop)
     if stop then
@@ -234,7 +248,8 @@ do
   end
 
   -- a test cut off by a /reload or logout: the player's settings come back; after a login (not a
-  -- reload) the overlay and recording mode stay off, like at every login
+  -- reload) the overlay and recording mode stay off, like at every login. Called by Core.lua on the
+  -- first PLAYER_ENTERING_WORLD, after it set enabled/rec (one handler, so the order is fixed)
   function ns.SelfTestRecover(reloading)
     local db = ns.db
     if run or not db or type(db.selftestBackup) ~= "table" then return end
@@ -245,9 +260,4 @@ do
     ns.Say(L.stCut)
   end
 
-  local f = CreateFrame("Frame")
-  f:SetScript("OnEvent", function(_, event, _, reloading)
-    if event == "PLAYER_ENTERING_WORLD" and ns.db then ns.SelfTestRecover(reloading) end
-  end)
-  pcall(f.RegisterEvent, f, "PLAYER_ENTERING_WORLD")
 end
