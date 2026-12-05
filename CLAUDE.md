@@ -5,7 +5,7 @@ One zip for Retail, Classic Era, TBC Anniversary, Wrath/Cata Classic, Mists Clas
 `## Interface`). Plain Lua 5.1 (no `goto`, no `//`), no libraries, no Blizzard templates for
 checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTemplate` and
 `UIPanelCloseButton` exist everywhere). Files load in TOC order: `Locale.lua` → `Core.lua` →
-`TextMover.lua` → `Options.lua`; `Bindings.xml` is loaded by the game.
+`TextMover.lua` → `Options.lua` → `SelfTest.lua`; `Bindings.xml` is loaded by the game.
 
 ## Rules
 
@@ -15,6 +15,10 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
 - **Every user-visible text in all 9 locale tables** of `Locale.lua` (esMX uses esES).
   Platform names and slash command words stay English.
 - **Every control that can be clicked has a tooltip**; a test walks the settings window.
+- **`/vcrop selftest` grows with the addon** (owner, 2026-12-02, like FMF and LBF): every new
+  setting gets a step in `SelfTest.lua` (`KEYS` and a step) or goes into `SKIP` with a reason; a
+  test checks every `ns.DEFAULTS` key. New windows, boxes and texts built on demand get a step too.
+  The owner's test plan of every release runs it out of combat and in combat.
 - **Run the tests after every change:** `lua5.1 tests/run.lua` must end with `0 failed`.
 - **After every change, bump the version** (`VertiCrop.toc`, `ns.VERSION` in `Core.lua`, a new
   `**VertiCrop X.Y.Z**` block on top of `CHANGELOG.md`; a test checks they match) **and hand the
@@ -65,6 +69,10 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
   `SetFrameStrata("HIGH")`. The mover box's top edge is the start point; the real
   text follows it during the drag. The mock records every field write (`M.ctWrites`, must stay empty).
   Target text (over enemies) is drawn by the engine and is not moved.
+- Self-test (`SelfTest.lua`): the steps run with `ns.quiet` (no chat lines from `ns.Say`, so every
+  addon chat line goes through `ns.Say`); a test cut off by /reload or logout is restored by
+  `ns.SelfTestRecover`, called from Core's first PLAYER_ENTERING_WORLD after enabled/rec are set
+  (one handler: the game gives no fixed order between frames); Reset ends a running test first.
 - At login `enabled` and `rec` are set off (ADDON_LOADED); after a /reload
   (PLAYER_ENTERING_WORLD isReloadingUi) they come back (owner, 2026-10-22). Reset keeps
   `enabled`, `seen`, `news` and `pos`. Chat lines come after the loading screen: msgFirst on a new
