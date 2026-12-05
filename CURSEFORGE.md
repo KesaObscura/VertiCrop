@@ -1,6 +1,6 @@
 **9:16 crop frame and safe zones for YouTube Shorts, TikTok and Instagram Reels in World of Warcraft — lay out your UI for vertical video before you hit record. Retail, Classic and WoW Forever.**
 
-VertiCrop is a World of Warcraft addon that draws the **9:16 crop frame** over the game and marks the **safe zones** of the apps: the top bar, the captions and the like/comment/share buttons that cover your video on the phone. Place your character, cast bar and UI for vertical video **before** you hit record, record a clean frame with **one key**, and crop it with the **OBS crop values** VertiCrop gives you, instead of finding out in the editor that your health bar ended up under the like button.
+VertiCrop draws the **9:16 crop frame** over World of Warcraft and marks the **safe zones** of the apps: the top bar, the captions and the like/comment/share buttons that cover your video on the phone. Place your character, cast bar and UI for vertical video **before** you hit record, record a clean frame with **one key**, and crop it with the **OBS crop values** VertiCrop gives you, instead of finding out in the editor that your health bar ended up under the like button.
 
 ![9:16 crop frame with YouTube Shorts, TikTok and Instagram Reels safe zones in World of Warcraft; on the phone: the cropped vertical video](https://raw.githubusercontent.com/KesaObscura/VertiCrop/main/docs/gallery/01_hero.png)
 
@@ -87,37 +87,13 @@ The safe zones are rounded from measured 1080×1920 layouts of YouTube Shorts, T
 
 ## FAQ
 
-### Will the VertiCrop overlay show in my recorded video?
-
-Not inside the crop: in recording mode everything VertiCrop draws sits outside the frame. Keeping the full 16:9 recording too, or streaming it? Switch the overlay off with `/vcrop` (at 0 % darkening the thin border still shows).
-
-### How do I set up my WoW UI for TikTok, YouTube Shorts or Reels?
-
-Show the overlay with `/vcrop` and pick the app with `/vcrop tiktok` (or `shorts`, `reels`, `all`). Red marks what the app covers, the yellow safe box what stays visible. Move your unit frames, cast bar and action bars into the yellow box with Edit Mode or your UI addon, then press the recording key.
-
-### Does it move or hide my UI?
-
-No. It only draws on top (it moves only the game's combat text, if you tick *Move combat text*).
-
-### Which game versions?
-
-Retail, Classic Era, TBC Anniversary, Wrath and Cataclysm Classic, Mists of Pandaria Classic and WoW Forever, from one download (see *Tested so far*).
-
-### How do I record WoW for TikTok or YouTube Shorts?
-
-Lay out your UI with VertiCrop's 9:16 frame and safe zones, press the recording key, record the full screen (OBS Game Capture), then crop it with the values from `/vcrop px` and scale it to 1080×1920.
-
-### What are the OBS crop values for 9:16 on a 1920×1080 screen?
-
-608×1080: crop 656 px left and 656 px right (34.2 % each), then scale ×1.78. `/vcrop px` gives the numbers for your own resolution and format.
-
-### Does VertiCrop record or control OBS?
-
-No. It only draws on the game screen and tells you the crop values; you record and crop in OBS or your editor. It also cannot know whether you are recording: the recording key only switches the overlay.
-
-### Does it work with ElvUI, Bartender or my unit frames?
-
-Yes: VertiCrop never moves your frames, it only draws on top, so you move them with your UI addon as usual.
+- **Does the frame end up in my video?** Not inside the crop: in recording mode everything VertiCrop draws sits outside the frame. Keeping the full 16:9 recording too, or streaming it? Switch the overlay off with `/vcrop` (at 0 % darkening the thin border still shows).
+- **Does it move or hide my UI?** No. It only draws on top (it moves only the game's combat text, if you tick *Move combat text*).
+- **Which game versions?** Retail, Classic Era, TBC Anniversary, Wrath and Cataclysm Classic, Mists of Pandaria Classic and WoW Forever, from one download (see *Tested so far*).
+- **How do I record WoW for TikTok or YouTube Shorts?** Lay out your UI with VertiCrop's 9:16 frame and safe zones, press the recording key, record the full screen (OBS Game Capture), then crop it with the values from `/vcrop px` and scale it to 1080×1920.
+- **What are the OBS crop values for 9:16 on a 1920×1080 screen?** 608×1080: crop 656 px left and 656 px right (34.2 % each), then scale ×1.78. `/vcrop px` gives the numbers for your own resolution and format.
+- **Does VertiCrop record or control OBS?** No. It only draws on the game screen and tells you the crop values; you record and crop in OBS or your editor. It also cannot know whether you are recording: the recording key only switches the overlay.
+- **Does it work with ElvUI, Bartender or my unit frames?** Yes: VertiCrop never moves your frames, it only draws on top, so you move them with your UI addon as usual.
 
 ## Bug reports
 
