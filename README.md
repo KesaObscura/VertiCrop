@@ -128,33 +128,23 @@ and the apps change their layout from time to time. Check your video in the app 
 
 ## FAQ
 
-### Will the VertiCrop overlay show in my recorded video?
-
-Not inside the crop. In recording mode everything the addon draws sits outside the frame, and the crop cuts it away. If you also keep the full 16:9 recording or stream it, switch the overlay off with `/vcrop` (at 0 % darkening the thin border still shows).
-
-### How do I set up my WoW UI for TikTok, YouTube Shorts or Reels?
-
-Show the overlay with `/vcrop` and pick the app with `/vcrop tiktok` (or `shorts`, `reels`, `all`). Red marks what the app covers, the yellow safe box what stays visible. Move your unit frames, cast bar and action bars into the yellow box with Edit Mode or your UI addon, then press the recording key.
-
-### Does it change my UI?
-
-No. It only draws on top of the screen; it never moves, hides or resizes other frames (only the game's combat text, if you tick *Move combat text*), and it does not take mouse clicks.
-
-### Which game versions?
-
-Retail, Classic Era, TBC Anniversary, Wrath and Cataclysm Classic, Mists of Pandaria Classic and WoW Forever, from one download.
-
-### Which addon shows the YouTube Shorts, TikTok and Reels safe zones in WoW?
-
-VertiCrop: a 9:16 crop frame with the safe zones of YouTube Shorts, TikTok and Instagram Reels drawn over the game, on Retail, Classic and WoW Forever, so you can place your UI before you record.
-
-### How do I record WoW for TikTok or Shorts in OBS?
-
-Record the full screen with `/vcrop rec`, then crop with the values from `/vcrop px`: in your editor, or in OBS in the crop of the game capture item (Edit Transform, Ctrl+E) on a 1080×1920 canvas. Details above in "OBS and your editor".
-
-### Missing a platform or a format?
-
-Open an issue: requests are read.
+- **Does the frame end up in my video?** Not inside the crop. In recording mode everything the
+  addon draws sits outside the frame, and the crop cuts it away. If you also keep the full 16:9
+  recording or stream it, switch the overlay off with `/vcrop` (at 0 % darkening the thin border
+  still shows).
+- **Does it change my UI?** No. It only draws on top of the screen; it never moves, hides or
+  resizes other frames (only the game's combat text, if you tick *Move combat text*), and it does
+  not take mouse clicks.
+- **Which game versions?** Retail, Classic Era, TBC Anniversary, Wrath and Cataclysm Classic, Mists of Pandaria Classic and WoW Forever, from
+  one download.
+- **Which addon shows the YouTube Shorts, TikTok and Reels safe zones in WoW?** VertiCrop: a 9:16
+  crop frame with the safe zones of YouTube Shorts, TikTok and Instagram Reels drawn over the
+  game, on Retail, Classic and WoW Forever, so you can place your UI before you record.
+- **How do I record WoW for TikTok or Shorts in OBS?** Record the full screen with `/vcrop rec`,
+  then crop with the values from `/vcrop px`: in your editor, or in OBS in the crop of the game
+  capture item (Edit Transform, Ctrl+E) on a 1080×1920 canvas. Details above in "OBS and your
+  editor".
+- **Missing a platform or a format?** Open an issue: requests are read.
 
 ## Install (Retail, Classic, WoW Forever)
 
