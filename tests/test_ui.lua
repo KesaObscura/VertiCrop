@@ -364,12 +364,12 @@ test("tooltip texts from functions are new on every hover (crop values after a f
   ok(not table.concat(GameTooltip.lines, " "):find("34.2", 1, true), "1:1 values, not the old 9:16 ones")
 end)
 
-test("key names read like the game's menus: Shift-F5, not SHIFT-F5 (seen raw in game, 1.5.7)", function()
+test("key names read like the game's menus: Shift-R, not SHIFT-R (raw names seen in game, 1.5.7)", function()
   local ns = M.load()
   local key
   _G.GetBindingKey = function() return key end
   _G.KEY_BUTTON4 = "Mouse Button 4"
-  for raw, want in pairs({ ["SHIFT-F5"] = "Shift-F5", ["CTRL-ALT-F9"] = "Ctrl-Alt-F9",
+  for raw, want in pairs({ ["SHIFT-R"] = "Shift-R", ["CTRL-ALT-F9"] = "Ctrl-Alt-F9",
     ["CTRL-BUTTON4"] = "Ctrl-Mouse Button 4", ["F8"] = "F8", ["SHIFT--"] = "Shift--", ["META-K"] = "Cmd-K" }) do
     key = raw
     eq(ns.KeyName("VERTICROP_REC"), want, raw)

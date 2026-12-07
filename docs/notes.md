@@ -153,7 +153,7 @@ zones), reap.video and vidpros.com (comparisons, Reels).
   `category="VertiCrop"` after the raids, check in game on Classic and Forever how old and new key
   binding screens show it, then decide whether the "VertiCrop: " prefix in the names can go.
 - Done in 1.5.8: key names formatted by VertiCrop (modifiers Shift/Ctrl/Alt/Cmd, the key from the
-  game's `KEY_*` strings), because `GetBindingText(key)` gave "SHIFT-F5" in game; the window size
+  game's `KEY_*` strings), because `GetBindingText(key)` gave raw names like "SHIFT-R" in game; the window size
   line no longer repeats "crop for OBS"; `/vcrop selftest` (`SelfTest.lua`, about 35 steps of 0.5 s).
 - From the 1.5.8 bug hunt (2026-12-05), left for after the raids:
   - "No errors" can be wrong when an error addon keeps its own handler (`seterrorhandler` blocked or
