@@ -176,28 +176,32 @@ zones), reap.video and vidpros.com (comparisons, Reels).
   CurseForge title and summary with the words people search for (Shorts, TikTok, Reels, OBS).
 - Edit Mode layout import strings for 1080p and 1440p (Forever / Retail).
 
-## Pinned comment on CurseForge (part of every release; SEO review 2026-11-29)
+## Pinned comment on CurseForge (part of every release; SEO review 2026-11-29, text of 1.5.8)
 
 The owner pins it in the Comments tab and updates it with new commands and features. Text:
 
 > Thanks for trying VertiCrop! What changed in each version: the Changelog tab.
 >
-> Quick start: /vcrop opt > choose the format and the platform > lay out your UI inside the yellow
-> safe box > /vcrop rec (or your key) and record > crop with the values from /vcrop px. In OBS:
-> Edit Transform of the game capture (Ctrl+E), not a Crop/Pad filter. In CapCut, DaVinci Resolve or
-> Premiere: /vcrop px also gives the cut in percent and the scale factor.
+> Quick start: /vcrop tiktok (or shorts, reels, all) shows the 9:16 frame with that app's zones >
+> lay out your UI inside the yellow safe box > /vcrop rec (or your key) and record > crop with the
+> values from /vcrop px. More options: /vcrop opt. In OBS: Edit Transform of the game capture
+> (Ctrl+E), not a Crop/Pad filter. In CapCut, DaVinci Resolve or Premiere: /vcrop px also gives
+> the cut in percent and the scale factor. Click the values in the settings to copy them.
 >
 > Safe zone templates for your video editor (transparent 1080x1920 PNGs):
-> https://github.com/KesaObscura/VertiCrop/tree/main/docs/templates
+> https://github.com/KesaObscura/VertiCrop/releases/latest/download/VertiCrop-safe-zone-
+> templates.zip
 >
-> Something looks wrong? Please write your game version (Retail, Classic Era, Forever, ...), your
-> screen resolution and UI scale, and add a screenshot. Lua errors are easiest to read with
-> BugGrabber + BugSack. Here or on GitHub: https://github.com/KesaObscura/VertiCrop/issues
+> Something looks wrong? Type /vcrop selftest (about 18 seconds, your settings come back) and send
+> its lines with your game version (Retail, Classic Era, Forever, ...), your screen resolution and
+> UI scale, and a screenshot. Lua errors are easiest to read with BugGrabber + BugSack. Here or on
+> GitHub: https://github.com/KesaObscura/VertiCrop/issues
 >
 > Playing Retail, Wrath or Cataclysm Classic? Tell us if it works for you: those clients are not
 > confirmed in game yet.
 >
-> Missing a format, a platform or a feature? Ask here: features asked for in the comments get built.
+> Missing a format, a platform or a feature? Ask here: features asked for in the comments get
+> built.
 >
 > More addons for WoW Forever: Full Mana Forever (never waste a mana potion)
 > https://www.curseforge.com/wow/addons/full-mana-forever and Last Breath Forever (time to die)
