@@ -145,6 +145,17 @@ zones), reap.video and vidpros.com (comparisons, Reels).
   (Frame, What to show, OBS and editor, Combat text, later Recording and stream). All settings
   stay visible; sections can become collapsible later. Stream mode lands as the fourth mode.
 
+## 1.6.0 (test build 2026-12-08, release planned 2-3 days later)
+
+- Owner, 2026-12-08: release together with new screenshots; photos and videos are made on the test
+  build the day after (also a GIF for the description, like Full Mana Forever has), then the store
+  texts get another SEO pass. Until then: only the test plan.
+- Left out of 1.6.0, to look at for the next versions (owner: keep as a to-do list): own key binding
+  section (taint report, see below), stream mode as the fourth mode, "Strg" on German clients,
+  decimal comma, all bound keys in the tooltips (not only the first), combat text mode "scroll
+  down", "No errors" with an error addon's own handler, colour squares instead of "(red)" /
+  "(yellow)", collapsible sections. Details in the list below.
+
 ## TODO after 1.5.x (owner, 2026-11-03, from the streamer review)
 
 - Own section in the game's key bindings (owner, 2026-12-02): `Bindings.xml` uses
