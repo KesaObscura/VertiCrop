@@ -49,8 +49,8 @@ you.
 - **Crop values for OBS** in pixels: width, height, left, right, and top and bottom when the
   screen is narrower than the format (`/vcrop px` or the settings window). Enter them in the
   crop of the game capture item in OBS (*Edit Transform*, Ctrl+E) or in your video editor; for
-  editors `/vcrop px` also gives the cut in percent and the scale factor to 1080×1920. A click on
-  the values in the settings window puts them into a box to copy (Ctrl+C).
+  editors `/vcrop px` also gives the cut in percent and the scale factor to 1080×1920. The Copy
+  button in the settings window (or a click on the values) puts them into a box to copy (Ctrl+C).
 - Lines stay 1–2 screen pixels thick at any UI scale; the frame follows resolution and UI scale
   changes.
 - **Off at every login**: a tool for setting up and recording, not for playing. `/vcrop` or your

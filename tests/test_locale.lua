@@ -63,7 +63,7 @@ test("every text in the settings window fits on one line in every language", fun
   local budget = {
     subtitle = 45, aspect9x16 = 34, aspect4x5 = 34,
     aspect1x1 = 34, aspect16x9 = 34, optZones = 34, platAll = 26, optBox = 34, zonesNote = 26, optGrid = 34,
-    -- mode buttons are 98 wide, format and platform buttons 52, their row labels 84 (small font
+    -- mode buttons are 98 wide, format and platform buttons 50, their row labels 92 (small font
     -- on the buttons: about 6.5 units a letter; GameFontNormal on the labels: about 7.5)
     modeOff = 14, modeLayout = 14, modeRec = 14, platAllShort = 7, optAspect = 11, optPlatform = 11,
     secFrame = 24, secShow = 24, secCrop = 24, secCT = 24, btnCopy = 15,

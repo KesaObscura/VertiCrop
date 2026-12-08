@@ -51,7 +51,9 @@ end
 -- recording mode (shows it anyway) and moving the combat text are not about the overlay
 local OWN = { enabled = true, rec = true, ctMove = true }
 local function Change(key, value)
-  if not OWN[key] and ns.db and not ns.db.enabled then ns.db.enabled = true end
+  -- the layout view, not recording mode: /vcrop or the overlay key may have hidden the overlay in
+  -- recording mode (rec stays on), and recording mode with the window open would end in the clip
+  if not OWN[key] and ns.db and not ns.db.enabled then ns.db.enabled, ns.db.rec = true, false end
   ns.Set(key, value)
   -- the window closes in recording mode: say how to end it
   if key == "rec" and value and ns.SayRecHow then ns.SayRecHow() end
@@ -91,10 +93,16 @@ local function Seg(parent, key, value, label, title, tip, x, y, w, onClick)
   local on = Line(cb, "BORDER", 0.12, 0.36, 0.52, 1)
   on:SetAllPoints()
   cb:SetCheckedTexture(on)
+  -- greyed out (platforms outside 9:16): the chosen one still shows, dimmer
+  local dim = Line(cb, "BORDER", 0.16, 0.22, 0.28, 1)
+  dim:SetAllPoints()
+  cb:SetDisabledCheckedTexture(dim)
   local hl = Line(cb, "HIGHLIGHT", 1, 1, 1, 0.08)
   hl:SetAllPoints()
   cb:SetHighlightTexture(hl)
-  cb.text = Text(cb, "GameFontHighlightSmall", label)
+  -- OVERLAY: always above the lit texture
+  cb.text = cb:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  cb.text:SetText(label)
   cb.text:SetPoint("CENTER", 0, 0)
   cb:SetScript("OnClick", function()
     if refreshing then return end
@@ -115,9 +123,12 @@ local function SetActive(cb, on)
 end
 
 -- the three states of the overlay as one choice: off, layout (frame and zones), recording
+-- a hidden overlay is "off" even when recording mode is still set (/vcrop or the overlay key in
+-- recording mode hide the overlay and keep rec)
 function ns.Mode()
   local d = ns.db
-  return d.rec and "rec" or d.enabled and "layout" or "off"
+  if not d.enabled then return "off" end
+  return d.rec and "rec" or "layout"
 end
 
 function ns.SetMode(mode)
@@ -156,12 +167,14 @@ function ns.RefreshOptions()
   -- "9:16  Shorts, TikTok, Reels": the button already says 9:16
   aspectNote:SetText(a and (L[a.label]:gsub("^%S+%s+", "")) or "")
   if zonesOn then platHead:SetTextColor(1, 0.82, 0) else platHead:SetTextColor(0.5, 0.5, 0.5) end
-  -- under the platform row: the chosen platform, or why the row is greyed out
+  -- under the platform row: the chosen platform, or "Only for 9:16." outside 9:16
   local p = ns.Platform(d.platform)
   zonesNote:SetText(is916 and (p and p.name or L.platAll) or L.zonesNote)
   slider:SetValue(d.alpha)
   sliderText:SetText(L.optAlpha:format(d.alpha))
   cropText:SetText(ns.CropText())
+  -- an open copy box takes the new values too (Ctrl+C would copy the old crop)
+  if ns.RefreshCopy then ns.RefreshCopy() end
   moveButton:SetText(ns.TextMoverShown and ns.TextMoverShown() and L.btnCTDone or L.btnCTMove)
   -- the box would end up in the video
   if d.rec then moveButton:Disable() else moveButton:Enable() end
@@ -190,7 +203,8 @@ local function Section(parent, text, y)
   fs:SetPoint("TOPLEFT", LEFT, y)
   local line = Line(parent, "ARTWORK", 0.31, 0.76, 0.97, 0.35)
   line:SetPoint("LEFT", fs, "RIGHT", 8, 0)
-  line:SetPoint("RIGHT", parent, "RIGHT", -LEFT, 0)
+  -- both ends at the heading's height (the window's RIGHT point is its vertical middle)
+  line:SetPoint("RIGHT", parent, "TOPRIGHT", -LEFT, y - 6)
   line:SetHeight(1)
   return fs
 end
@@ -257,10 +271,17 @@ local function Build()
   local rec = Seg(win, "mode", "rec", L.modeRec, L.optRec, function()
     return L.tipRec .. "\n\n" .. ns.KeyLine("VERTICROP_REC")
   end, LEFT + 2 * (mw + 4), y, mw, ns.SetMode)
-  keyToggle = Text(win, "GameFontDisableSmall", "")
-  keyToggle:SetPoint("TOP", layout, "BOTTOM", 0, -3)
-  keyRec = Text(win, "GameFontDisableSmall", "")
-  keyRec:SetPoint("TOP", rec, "BOTTOM", 0, -3)
+  -- the key names stay under their button (long ones like "Shift-Mouse Wheel Down" are cut)
+  local function KeyText(button)
+    local fs = Text(win, "GameFontDisableSmall", "")
+    fs:SetPoint("TOP", button, "BOTTOM", 0, -3)
+    fs:SetWidth(mw)
+    fs:SetJustifyH("CENTER")
+    if fs.SetWordWrap then fs:SetWordWrap(false) end
+    return fs
+  end
+  keyToggle = KeyText(layout)
+  keyRec = KeyText(rec)
 
   -- frame: format and platform as rows of buttons, the chosen one explained below the row
   y = y - 44
@@ -284,7 +305,7 @@ local function Build()
     Seg(win, "platform", p.id, p.short or L.platAllShort, L.optPlatform .. ": " .. (p.name or L.platAll),
       L.tipPlatform, col + (i - 1) * (bw + 2), y, bw, function(v) Change("platform", v) end)
   end
-  -- the chosen platform, or why platforms, dead zones and safe box are greyed out
+  -- the chosen platform, or outside 9:16 why platforms, dead zones and safe box are greyed out
   zonesNote = Text(win, "GameFontDisableSmall", "")
   zonesNote:SetPoint("TOPLEFT", col, y - 25)
 
@@ -366,11 +387,19 @@ local function Build()
   edit:SetScript("OnEditFocusLost", function() copy:Hide() end)
   copy.box = edit
   Tip(copy, L.copyHint)
-  function ns.ShowCopy(noFocus)
+  local function CopyText()
     local editor = ns.CropEditorText()
-    local text = ns.CropText():gsub("\n", " | ") .. (editor and (" | " .. editor) or "")
+    return (ns.CropText():gsub("\n", " | ")) .. (editor and (" | " .. editor) or "")
+  end
+  function ns.RefreshCopy()
+    if copy:IsShown() then
+      edit:SetText(CopyText())
+      edit:HighlightText()
+    end
+  end
+  function ns.ShowCopy(noFocus)
     copy:Show()
-    edit:SetText(text)
+    edit:SetText(CopyText())
     if noFocus then edit:ClearFocus() else edit:SetFocus() end
     edit:HighlightText()
   end
@@ -378,13 +407,13 @@ local function Build()
   -- the same as a button: a click on plain numbers is easy to miss
   local copyButton = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
   copyButton:SetSize(110, 22)
-  copyButton:SetPoint("TOPRIGHT", -LEFT, y - 62)
+  copyButton:SetPoint("TOPRIGHT", -LEFT, y - 70) -- below the open copy box
   copyButton:SetText(L.btnCopy)
   copyButton:SetScript("OnClick", function() ns.ShowCopy() end)
   Tip(copyButton, L.btnCopy, CropTip)
 
   -- the game's own self combat text: move it, e.g. into the 9:16 frame
-  y = y - 92
+  y = y - 96
   Section(win, L.secCT, y)
   Check(win, "ctMove", L.optCT, L.tipCT, 12, y - 18)
   moveButton = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")

@@ -219,11 +219,22 @@ test("a combat text box open before the self-test is open again after it", funct
   eq(ns.db.rec, false); eq(ns.db.ctMove, true)
 end)
 
-test("the mode row step leaves no recording mode behind; Chinese joins sentences without a space", function()
-  local ns = M.load({ locale = "zhCN" })
+test("the mode row step runs without error and leaves no recording mode behind", function()
+  local ns = M.load()
+  local step
+  for _, s in ipairs(ns.SelfTestSteps()) do if s.name:find("mode row", 1, true) then step = s end end
+  ok(step, "the self-test has a mode row step")
+  step.fn(ns.db)
+  eq(ns.db.rec, false); eq(ns.db.enabled, false); eq(ns.Mode(), "off")
+end)
+
+test("Chinese joins two sentences without a space, the others with one", function()
+  _G.AddonCompartmentFrame = {}
+  local ns = M.load({ locale = "zhCN", off = true })
   eq(ns.SEP, "")
-  ns.Set("rec", true); ns.Set("rec", false)
+  ok(M.printed[1]:find(ns.L.msgFirst .. ns.L.msgMenu, 1, true), M.printed[1])
   ns.SayRecHow()
   ok(M.printed[#M.printed]:find(ns.L.msgRecOn .. ns.L.msgRecNoKey, 1, true), M.printed[#M.printed])
+  _G.AddonCompartmentFrame = nil
   eq(M.load().SEP, " ")
 end)

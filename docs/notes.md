@@ -147,6 +147,15 @@ zones), reap.video and vidpros.com (comparisons, Reels).
 
 ## 1.6.0 (test build 2026-12-08, release planned 2-3 days later)
 
+- 1.6.0 stayed a test build; three code reviews (2026-12-08) found no blocker. Fixed in 1.6.1: the
+  mode row showed Recording while the overlay was hidden in recording mode, and a change in the
+  window then started recording mode with the window open; heading lines anchored to the window's
+  vertical middle; key names under the mode buttons without width; chosen platform invisible in
+  the greyed row; copy box kept old values and covered the Copy button; Chinese space in two more
+  chat lines; Russian "ваша" > "твоя". Left as they are: the platform tooltip title joins with ": "
+  in every language; in 9:16 with zones and box off the line under the platform row shows the
+  platform, not why the row is grey; the minimap tooltip says "Recording mode: on" while the overlay
+  is hidden in recording mode (1.5 behaviour).
 - Owner, 2026-12-08: release together with new screenshots; photos and videos are made on the test
   build the day after (also a GIF for the description, like Full Mana Forever has), then the store
   texts get another SEO pass. Until then: only the test plan.

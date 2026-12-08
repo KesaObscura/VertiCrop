@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "1.6.0"
+ns.VERSION = "1.6.1"
 local PREFIX = "|cff4fc3f7VertiCrop|r: "
 local floor, max, min = math.floor, math.max, math.min
 
@@ -591,7 +591,7 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
     if not ns.db.seen then
       ns.db.seen, ns.db.news = true, NEWS
       -- the addon menu at the minimap exists on Retail and WoW Forever only
-      Say(L.msgFirst .. (_G.AddonCompartmentFrame and (" " .. L.msgMenu) or ""))
+      Say(L.msgFirst .. (_G.AddonCompartmentFrame and (SEP .. L.msgMenu) or ""))
     elseif ns.db.news ~= NEWS then
       ns.db.news = NEWS
       Say(L.msgNews)
@@ -611,7 +611,7 @@ function ns.CheckSize()
   local w, h = ns.PhysicalSize()
   if not w then return end -- old clients: no pixel size, no crop values
   if lastW and (w ~= lastW or h ~= lastH) and ns.db and ns.db.enabled then
-    Say(L.msgSize:format(w, h) .. " " .. ns.CropText():gsub("\n", " | "))
+    Say(L.msgSize:format(w, h) .. SEP .. ns.CropText():gsub("\n", " | "))
   end
   lastW, lastH = w, h
 end
