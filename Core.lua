@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "1.5.7"
+ns.VERSION = "1.5.8"
 local PREFIX = "|cff4fc3f7VertiCrop|r: "
 local floor, max, min = math.floor, math.max, math.min
 
@@ -362,6 +362,7 @@ local function Validate(d)
   d.platform = ns.Platform(d.platform).id
   return d
 end
+ns.Validate = Validate
 
 function ns.Set(key, value)
   if key == "ctMove" and ns.SetCombatTextMove then
@@ -383,16 +384,18 @@ function ns.Set(key, value)
   Validate(ns.db)
   ns.Render()
   -- once per session: a low resolution makes soft clips, better to know before recording
-  if key == "enabled" and value and not ns.softSaid then
+  if key == "enabled" and value and not ns.softSaid and not ns.quiet then
     local _, soft = ns.CropEditorText()
     if soft then
       ns.softSaid = true
-      print(PREFIX .. soft)
+      ns.Say(soft)
     end
   end
 end
 
 function ns.Reset()
+  -- a running self-test ends first and gives the player's settings back, then they are reset
+  if ns.SelfTestRunning and ns.SelfTestRunning() then ns.SelfTest(true) end
   -- the first-install message, the window position and whether the overlay is shown are not
   -- settings: they stay
   local seen, news, pos, enabled = ns.db.seen, ns.db.news, ns.db.pos, ns.db.enabled
@@ -403,15 +406,29 @@ function ns.Reset()
   ns.Render()
 end
 
-local function Say(msg) print(PREFIX .. msg) end
+-- ns.quiet: the self-test's steps switch things on and off, their chat lines would only confuse
+local function Say(msg) if not ns.quiet then print(PREFIX .. msg) end end
+ns.Say = Say
 
 -- recording mode from the settings window: the window closes, so say how to end it, with the key
 -- if one is bound (GetBindingText gives the game's own name of the key in the player's language)
--- the key bound to one of our bindings, in the game's words, or nil
+-- the key bound to one of our bindings, readable ("Shift-R", "Ctrl-Mouse Button 4"), or nil.
+-- GetBindingText gave raw names like "SHIFT-R" in game (1.5.7): modifiers are written here, the key
+-- itself takes the game's own name where it has one (KEY_BUTTON4, KEY_SPACE, KEY_NUMPAD1, ...)
+local MODS = { SHIFT = "Shift", CTRL = "Ctrl", ALT = "Alt", META = "Cmd" }
 function ns.KeyName(binding)
   local key = GetBindingKey and GetBindingKey(binding)
-  if not key then return end
-  return GetBindingText and GetBindingText(key) or key
+  if type(key) ~= "string" or key == "" then return end
+  local out = {}
+  local mod, rest = key:match("^(%a+)%-(.+)$")
+  while mod and MODS[mod] do
+    out[#out + 1] = MODS[mod]
+    key = rest
+    mod, rest = key:match("^(%a+)%-(.+)$")
+  end
+  local name = _G["KEY_" .. key]
+  out[#out + 1] = (type(name) == "string" and name ~= "") and name or key
+  return table.concat(out, "-")
 end
 
 -- last tooltip line: the bound key, or where to bind one
@@ -509,6 +526,8 @@ SlashCmdList.VERTICROP = function(msg)
     local editor, soft = ns.CropEditorText()
     if editor then Say(editor) end
     if soft then Say(soft) end
+  elseif cmd == "selftest" then
+    if ns.SelfTest then ns.SelfTest((msg or ""):lower():find("stop", 1, true) ~= nil) end
   elseif cmd == "reset" then
     ns.Reset()
     Say(L.msgReset)
@@ -562,6 +581,9 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
     if arg2 and saved then -- isReloadingUi: not a login
       ns.db.enabled, ns.db.rec = saved.enabled, saved.rec
     end
+    -- a self-test cut off by the /reload or logout: here, after the lines above, so the step's
+    -- enabled/rec values saved in VertiCropDB never win (frames get one event in no fixed order)
+    if ns.SelfTestRecover then ns.SelfTestRecover(arg2) end
     -- chat lines after the loading screen, where they are not lost among the login messages
     if not ns.db.seen then
       ns.db.seen, ns.db.news = true, NEWS

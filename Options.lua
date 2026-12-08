@@ -11,8 +11,12 @@ local refreshing = false
 
 local TEXT_ON, TEXT_OFF = { 1, 1, 1 }, { 0.5, 0.5, 0.5 }
 
+-- every frame with a tooltip, for the self-test
+local tips = {}
+
 -- hover: an optional texture shown while the mouse is over f (shows that it can be clicked)
 local function Tip(f, title, text, hover)
+  tips[#tips + 1] = f
   f:SetScript("OnEnter", function(self)
     if hover then hover:Show() end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -306,14 +310,15 @@ local function Build()
   box:SetScript("OnEditFocusLost", function() copy:Hide() end)
   copy.box = box
   Tip(copy, L.copyHint)
-  cropHover:SetScript("OnMouseUp", function()
+  function ns.ShowCopy(noFocus)
     local editor = ns.CropEditorText()
     local text = ns.CropText():gsub("\n", " | ") .. (editor and (" | " .. editor) or "")
     copy:Show()
     box:SetText(text)
-    box:SetFocus()
+    if noFocus then box:ClearFocus() else box:SetFocus() end
     box:HighlightText()
-  end)
+  end
+  cropHover:SetScript("OnMouseUp", function() ns.ShowCopy() end)
 
   -- the game's own self combat text: move it, e.g. into the 9:16 frame
   y = y - 92
@@ -365,6 +370,17 @@ local function Build()
     if ns.TextMoverShown and ns.TextMoverShown() then ns.ToggleTextMover(false) end
   end)
 end
+
+-- self-test: every tooltip of the window once (their texts are built on hover)
+function ns.TouchTooltips()
+  for _, f in ipairs(tips) do
+    local enter, leave = f:GetScript("OnEnter"), f:GetScript("OnLeave")
+    if enter then enter(f) end
+    if leave then leave(f) end
+  end
+end
+
+function ns.OptionsShown() return win and win:IsShown() or false end
 
 -- show = true opens, false closes, nil toggles
 function ns.ToggleOptions(show)

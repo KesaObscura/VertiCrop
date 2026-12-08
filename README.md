@@ -121,6 +121,7 @@ and the apps change their layout from time to time. Check your video in the app 
 | `/vcrop px` | crop values for OBS in pixels |
 | `/vcrop 9:16` / `4:5` / `1:1` / `16:9` | switch the format |
 | `/vcrop shorts` / `tiktok` / `reels` / `all` | switch the platform (in 9:16) |
+| `/vcrop selftest` | self-test: every setting in turn, then your settings back and the errors, if any (`/vcrop selftest stop` ends it) |
 | `/vcrop reset` | all settings back to the defaults |
 
 `/verticrop` works as well.
@@ -131,6 +132,7 @@ and the apps change their layout from time to time. Check your video in the app 
   addon draws sits outside the frame, and the crop cuts it away. If you also keep the full 16:9
   recording or stream it, switch the overlay off with `/vcrop` (at 0 % darkening the thin border
   still shows).
+- **How do I set up my WoW UI for TikTok, YouTube Shorts or Reels?** Show the overlay with `/vcrop` and pick the app with `/vcrop tiktok` (or `shorts`, `reels`, `all`). Red marks what the app covers, the yellow safe box what stays visible. Move your unit frames, cast bar and action bars into the yellow box with Edit Mode (Retail, WoW Forever) or your UI addon (Classic), then press the recording key.
 - **Does it change my UI?** No. It only draws on top of the screen; it never moves, hides or
   resizes other frames (only the game's combat text, if you tick *Move combat text*), and it does
   not take mouse clicks.
@@ -156,13 +158,14 @@ does not load it.
 ## Bug reports and ideas
 
 Please open an [issue](https://github.com/KesaObscura/VertiCrop/issues) with your game version
-(Retail, Classic Era, ...), your screen resolution, what you did and what you expected. Lua errors
-are easiest to read with BugGrabber + BugSack.
+(Retail, Classic Era, ...), your screen resolution, what you did and what you expected, and the
+lines of `/vcrop selftest` (about 18 seconds: it checks every setting, names any error and gives
+your settings back). Lua errors are easiest to read with BugGrabber + BugSack.
 
 ## Development
 
 Plain Lua 5.1, no libraries. Files load in TOC order: `Locale.lua` → `Core.lua` → `TextMover.lua` →
-`Options.lua`;
+`Options.lua` → `SelfTest.lua`;
 `Bindings.xml` is loaded by the game. Checkboxes, radio buttons and the slider are built from
 textures every client ships, not from Blizzard templates, because those differ between game
 versions.

@@ -1,0 +1,208 @@
+local M, test, eq, ok = T.M, T.test, T.eq, T.ok
+
+-- run the timer until the test ends (or n steps)
+local function drive(ns, n)
+  local t = ns.selfTestTimer
+  local i = 0
+  while t:IsShown() and (not n or i < n) do
+    t.scripts.OnUpdate(t, 0.5)
+    i = i + 1
+  end
+end
+
+local function snapshot(db)
+  local s = {}
+  for k in pairs(T.M.ns.DEFAULTS) do s[k] = db[k] end
+  return s
+end
+
+local function custom(ns)
+  ns.db.aspect, ns.db.platform, ns.db.alpha, ns.db.grid = "4x5", "reels", 35, false
+  ns.db.ctMove, ns.db.ctX, ns.db.ctY = true, 0.1, 0.4
+end
+
+local function printed(text)
+  for _, l in ipairs(M.printed) do if l:find(text, 1, true) then return l end end
+end
+
+test("self-test covers every saved setting (or says why not)", function()
+  local ns = M.load()
+  local covered = {}
+  for _, k in ipairs(ns.SELFTEST_KEYS) do covered[k] = true end
+  for k in pairs(ns.DEFAULTS) do
+    ok(covered[k] or ns.SELFTEST_SKIP[k], "setting " .. k .. " is in no self-test step and not in SELFTEST_SKIP")
+  end
+  ok(#ns.SelfTestSteps() >= 30, "steps: " .. #ns.SelfTestSteps())
+end)
+
+test("a clean self-test run brings every setting back and names no error", function()
+  local ns = M.load()
+  custom(ns)
+  local before = snapshot(ns.db)
+  SlashCmdList.VERTICROP("selftest")
+  ok(printed(ns.L.stStart:format(#ns.SelfTestSteps(), math.ceil(#ns.SelfTestSteps() * 0.5))), "start line")
+  drive(ns)
+  local done = printed(ns.L.stDone:format(#ns.SelfTestSteps(), #ns.SelfTestSteps(),
+    math.floor(#ns.SelfTestSteps() * 0.5 + 0.5), ns.L.stNoCombat))
+  ok(done and done:find(ns.L.stNoErrors, 1, true), table.concat(M.printed, "\n"))
+  for k, v in pairs(before) do eq(ns.db[k], v, "setting " .. k) end
+  eq(ns.db.selftestBackup, nil)
+  ok(not ns.OptionsShown(), "the window was closed before, it is closed after")
+  ok(not ns.TextMoverShown(), "no combat text box left")
+  ok(not (VertiCropCopy and VertiCropCopy:IsShown()), "no copy box left")
+  eq(#M.ctWrites, 0, "no Lua field written on Blizzard's CombatText")
+end)
+
+test("self-test in combat says so; the open settings window stays open", function()
+  local ns = M.load()
+  _G.InCombatLockdown = function() return true end
+  ns.ToggleOptions(true)
+  ns.SelfTest()
+  drive(ns)
+  ok(printed(ns.L.stCombat), "in combat")
+  ok(ns.OptionsShown(), "the window was open before")
+end)
+
+test("an error in a step is found and named after the step", function()
+  local ns = M.load()
+  ns.ToggleOptions(true); ns.ToggleOptions(false) -- the window builds ns.ShowCopy
+  local real = ns.ShowCopy
+  ns.SelfTest()
+  ns.ShowCopy = function() error("boom") end
+  drive(ns)
+  ns.ShowCopy = real
+  ok(printed(ns.L.stErrors), "error header")
+  ok(printed("copy box: ") and printed("boom"), table.concat(M.printed, "\n"))
+  ok(not printed(ns.L.stNoErrors))
+end)
+
+test("stop in the middle and a reload in the middle bring the settings back", function()
+  local ns = M.load()
+  custom(ns)
+  local before = snapshot(ns.db)
+  ns.SelfTest()
+  drive(ns, 5)
+  ns.SelfTest() -- already running
+  ok(printed(ns.L.stRunning))
+  SlashCmdList.VERTICROP("selftest stop")
+  ok(printed(ns.L.stStopped:format(5, #ns.SelfTestSteps(), 3, ns.L.stNoCombat)), table.concat(M.printed, "\n"))
+  for k, v in pairs(before) do eq(ns.db[k], v, "stop: " .. k) end
+  SlashCmdList.VERTICROP("selftest stop")
+  ok(printed(ns.L.stNotRunning))
+  -- cut off by a /reload: the saved values come back, the overlay as it was
+  ns.SelfTest()
+  drive(ns, 20)
+  local db = VertiCropDB
+  ok(db.selftestBackup, "backup kept in the saved variables")
+  ns = M.load({ db = db, reload = true, off = true })
+  ok(printed(ns.L.stCut))
+  for k, v in pairs(before) do eq(ns.db[k], v, "reload: " .. k) end
+  -- cut off and the next start is a login: overlay and recording mode off, like every login
+  ns.SelfTest()
+  drive(ns, 12)
+  db = VertiCropDB
+  ns = M.load({ db = db, off = true })
+  ok(printed(ns.L.stCut))
+  eq(ns.db.enabled, false); eq(ns.db.rec, false)
+  eq(ns.db.aspect, "4x5"); eq(ns.db.ctX, 0.1)
+end)
+
+test("during the self-test only VertiCrop's errors are caught; other addons' go to BugSack", function()
+  local ns = M.load()
+  local handler, passed = nil, {}
+  _G.geterrorhandler = function() return handler or function(e) passed[#passed + 1] = e end end
+  _G.seterrorhandler = function(h) handler = h end
+  ns.SelfTest()
+  handler("Interface/AddOns/VertiCrop/Core.lua:10: overlay broke")
+  handler("Interface/AddOns/OtherAddon/x.lua:5: not ours")
+  drive(ns)
+  eq(#passed, 1, "the other addon's error went on"); ok(passed[1]:find("OtherAddon", 1, true))
+  ok(printed("overlay broke"), "ours is in the list")
+  ok(not printed("not ours"))
+  _G.geterrorhandler, _G.seterrorhandler = nil, nil
+end)
+
+test("an error handler another addon sets during the self-test stays after it", function()
+  local ns = M.load()
+  local handler, passed = nil, {}
+  local base = function(e) passed[#passed + 1] = e end
+  _G.geterrorhandler = function() return handler or base end
+  _G.seterrorhandler = function(h) handler = h end
+  ns.SelfTest()
+  local ours = handler
+  ok(ours and ours ~= base)
+  local theirs = function(e) return ours(e) end -- e.g. a bug catcher loaded late, wrapping ours
+  handler = theirs
+  drive(ns)
+  ok(handler == theirs, "not overwritten with the one from before the test")
+  -- after the test ours, still called by theirs, passes even our own errors on (no silent list)
+  theirs("Interface/AddOns/VertiCrop/Core.lua:1: after the test")
+  eq(passed[#passed], "Interface/AddOns/VertiCrop/Core.lua:1: after the test")
+  -- nobody changed it: the old one comes back
+  handler = nil
+  ns.SelfTest(); drive(ns)
+  ok(handler == base)
+  _G.geterrorhandler, _G.seterrorhandler = nil, nil
+end)
+
+test("reset during the self-test ends it first; the test can run again", function()
+  local ns = M.load()
+  custom(ns)
+  ns.SelfTest()
+  drive(ns, 3)
+  SlashCmdList.VERTICROP("reset")
+  ok(not ns.SelfTestRunning(), "the test ended")
+  ok(printed(ns.L.stStopped:format(3, #ns.SelfTestSteps(), 2, ns.L.stNoCombat)), table.concat(M.printed, "\n"))
+  -- the reset wins over the backup
+  eq(ns.db.aspect, ns.DEFAULTS.aspect); eq(ns.db.alpha, ns.DEFAULTS.alpha); eq(ns.db.ctMove, false)
+  eq(ns.db.selftestBackup, nil)
+  ok(not ns.selfTestTimer:IsShown(), "no timer left")
+  -- a backup lost some other way does not lock the test either
+  M.printed = {}
+  ns.SelfTest()
+  drive(ns, 2)
+  ns.db.selftestBackup = nil
+  drive(ns)
+  ok(not ns.SelfTestRunning(), "ended")
+  ok(printed(ns.L.stNoErrors), table.concat(M.printed, "\n"))
+  SlashCmdList.VERTICROP("selftest stop")
+  ok(printed(ns.L.stNotRunning))
+end)
+
+test("the steps print nothing in chat, only the test's own lines", function()
+  local ns = M.load({ selfText = false }) -- the game's self combat text off: steps would say so
+  M.printed = {}
+  ns.SelfTest()
+  drive(ns)
+  for _, l in ipairs(M.printed) do
+    ok(not l:find(ns.L.msgRecOn, 1, true) and not l:find(ns.L.msgCTOff, 1, true)
+      and not l:find(ns.L.msgRecOff, 1, true), "chat line from a step: " .. l)
+  end
+  eq(#M.printed, 1 + 3 + 1, table.concat(M.printed, "\n")) -- start, 10/20/30 of 35, done
+  -- outside the test the lines are back
+  ns.SetCombatTextMove(true)
+  ok(printed(ns.L.msgCTOff), "combat text off said again outside the test")
+end)
+
+test("a self-test that runs into combat later says in combat", function()
+  local ns = M.load()
+  _G.InCombatLockdown = function() return false end
+  ns.SelfTest()
+  drive(ns, 4)
+  _G.InCombatLockdown = function() return true end
+  drive(ns)
+  _G.InCombatLockdown = nil
+  ok(printed(ns.L.stCombat), table.concat(M.printed, "\n"))
+end)
+
+test("a /reload during a recording step leaves the overlay as the player had it", function()
+  local ns = M.load({ off = true })
+  local idx
+  for i, s in ipairs(ns.SelfTestSteps()) do if s.name == "rec in 9x16" then idx = i end end
+  ns.SelfTest()
+  drive(ns, idx - 1)
+  eq(ns.db.rec, true, "the step is on"); eq(ns.db.enabled, true)
+  ns = M.load({ db = VertiCropDB, reload = true, off = true })
+  eq(ns.db.enabled, false); eq(ns.db.rec, false)
+  ok(printed(ns.L.stCut))
+end)

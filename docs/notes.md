@@ -64,10 +64,11 @@ zones), reap.video and vidpros.com (comparisons, Reels).
   obs, overlay, aspect-ratio, obs-studio, safe-area, shorts, streamer (20, the maximum); SEO review
   2026-11-29: `lua` (25k repos) -> `world-of-warcraft-addon`, `streaming` (15k) ->
   `wow-forever-addon` (the series' topic). Keep `wow-classic`: VertiCrop runs on Classic. Social preview: `docs/images/social-preview.png`.
-- CurseForge summary (at most 256; SEO review 2026-11-29, 234, no "exact" by the series' rule):
-  "9:16 crop frame and safe zones for YouTube Shorts, TikTok and Instagram Reels in WoW: lay out
-  your UI for vertical video in game, record a clean frame, get the OBS crop values. For streamers
-  and creators. Retail, Classic, WoW Forever."
+- CurseForge summary (at most 256; 2026-12-05, 203, no "exact" by the series' rule; search snippets
+  show about the first 155 characters, so "OBS crop values" comes before the clients, which were
+  cut off at 160 before): "9:16 crop frame and Shorts / TikTok / Reels safe zones in WoW: lay out
+  your UI for vertical video, record a clean frame, get the OBS crop values. Retail, Classic, WoW
+  Forever. For streamers and creators."
 - CurseForge fields: Source = the GitHub repo, Issues = its issues page, no Wiki. Categories: main
   Audio & Video if offered for WoW, else HUDs; extra HUDs, Miscellaneous; never Development Tools
   or Twitch Integration.
@@ -151,12 +152,19 @@ zones), reap.video and vidpros.com (comparisons, Reels).
   LayerSwap) have their own collapsible section through their own `category` name. Try
   `category="VertiCrop"` after the raids, check in game on Classic and Forever how old and new key
   binding screens show it, then decide whether the "VertiCrop: " prefix in the names can go.
-- 1.5.8: the key name in the tooltips came out raw in game ("SHIFT-F5", 1.5.7, owner,
-  2026-12-02): `GetBindingText(key)` without a prefix does not turn it into the game's words on
-  that client. Try `GetBindingText(key, "KEY_")` and keep a readable fallback (Shift-F5); check
-  on Classic and Forever.
-- 1.5.8: the window size line repeats itself in Russian ("кроп для OBS изменился. Кроп для OBS:
-  ..."): say only the new size and then the crop values (seen in game, 1.5.7 test build).
+- Done in 1.5.8: key names formatted by VertiCrop (modifiers Shift/Ctrl/Alt/Cmd, the key from the
+  game's `KEY_*` strings), because `GetBindingText(key)` gave raw names like "SHIFT-R" in game; the window size
+  line no longer repeats "crop for OBS"; `/vcrop selftest` (`SelfTest.lua`, about 35 steps of 0.5 s).
+- From the 1.5.8 bug hunt (2026-12-05), left for after the raids:
+  - "No errors" can be wrong when an error addon keeps its own handler (`seterrorhandler` blocked or
+    replaced during the test): check `geterrorhandler() == run.handler` and say where the errors went
+    (new line, 9 languages). Not checked in game whether BugGrabber does this.
+  - Combat text mode "scroll down" (`floatingCombatTextFloatMode_v2` = "2"): the game starts the text
+    from the top of the font string, the sample "-123" still moves up. Read the CVar in TextMover.lua.
+  - A combat text box open before the self-test is not open again after it.
+  - zhCN/zhTW: no space after "。" when msgRecKey follows msgRecOn; decimal comma in de/fr/es/ru/pt
+    for the shown values (not in the copy line); "Strg" instead of "Ctrl" on German clients (check
+    `CTRL_KEY_TEXT` in game first); tooltips name only the first key bound (`GetBindingKey`).
 - Streaming mode: corner marks outside the frame instead of the darkening and the full border,
   or a "border" checkbox (all three reviewers). New setting, 9 languages.
 - Separate darkening for recording mode (frames kept outside the crop, healer raid frames).

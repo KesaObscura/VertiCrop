@@ -91,7 +91,7 @@ end
 
 function ns.SetCombatTextMove(on)
   ns.db.ctMove = on and true or false
-  if on and not GameTextOn() then print("|cff4fc3f7VertiCrop|r: " .. L.msgCTOff) end
+  if on and not GameTextOn() then ns.Say(L.msgCTOff) end
   ns.ApplyCombatText()
   if not on and mover and mover:IsShown() then ns.ToggleTextMover(false) end
 end
@@ -235,7 +235,7 @@ function ns.ToggleTextMover(show)
     if not ns.db.ctMove then
       ns.SetCombatTextMove(true)
     elseif not GameTextOn() then -- the box alone would look as if the text should show
-      print("|cff4fc3f7VertiCrop|r: " .. L.msgCTOff)
+      ns.Say(L.msgCTOff)
     end
     PlaceMover()
     mover:Show()
