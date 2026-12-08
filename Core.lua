@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "1.5.8"
+ns.VERSION = "1.6.0"
 local PREFIX = "|cff4fc3f7VertiCrop|r: "
 local floor, max, min = math.floor, math.max, math.min
 
@@ -20,9 +20,9 @@ ns.ASPECTS = {
 -- Rounded from measured 1080x1920 layouts; the apps change them, so they are a guide only.
 ns.PLATFORMS = {
   { id = "all" },
-  { id = "shorts", name = "YouTube Shorts",  top = 0.125, bottom = 0.20,  left = 0.055, right = 0.185 },
-  { id = "tiktok", name = "TikTok",          top = 0.115, bottom = 0.25,  left = 0.055, right = 0.13 },
-  { id = "reels",  name = "Instagram Reels", top = 0.135, bottom = 0.205, left = 0.045, right = 0.165 },
+  { id = "shorts", name = "YouTube Shorts",  short = "Shorts", top = 0.125, bottom = 0.20,  left = 0.055, right = 0.185 },
+  { id = "tiktok", name = "TikTok",          short = "TikTok", top = 0.115, bottom = 0.25,  left = 0.055, right = 0.13 },
+  { id = "reels",  name = "Instagram Reels", short = "Reels",  top = 0.135, bottom = 0.205, left = 0.045, right = 0.165 },
 }
 do -- "all" = the largest margin of every side
   local all = ns.PLATFORMS[1]
@@ -437,12 +437,15 @@ function ns.KeyLine(binding)
   return key and L.tipKey:format(key) or L.tipNoKey
 end
 
+-- between two sentences: Chinese full stops carry their own space
+local SEP = (ns.lang == "zhCN" or ns.lang == "zhTW") and "" or " "
+ns.SEP = SEP
 function ns.SayRecHow()
   local key = ns.KeyName("VERTICROP_REC")
   if key then
-    Say(L.msgRecOn .. " " .. L.msgRecKey:format(key))
+    Say(L.msgRecOn .. SEP .. L.msgRecKey:format(key))
   else
-    Say(L.msgRecOn .. " " .. L.msgRecNoKey)
+    Say(L.msgRecOn .. SEP .. L.msgRecNoKey)
   end
 end
 

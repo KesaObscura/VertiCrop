@@ -242,14 +242,16 @@ test("a click on the crop values opens a box to copy them; it closes with Esc an
   eq(copy.parent, win)
 end)
 
-test("a change in the window shows the overlay; the overlay checkbox itself does not", function()
+test("a change in the window shows the overlay; the Off button itself does not", function()
   local ns = open()
   ns.Set("enabled", false)
+  eq(find("CheckButton", "mode", "off"):GetChecked(), true)
   M.click(find("CheckButton", "platform", "tiktok"))
   eq(ns.db.enabled, true, "platform")
-  eq(find("CheckButton", "enabled"):GetChecked(), true, "the checkbox follows")
-  M.click(find("CheckButton", "enabled"))
-  eq(ns.db.enabled, false, "unticking the overlay keeps it off")
+  eq(find("CheckButton", "mode", "layout"):GetChecked(), true, "the mode row follows")
+  eq(find("CheckButton", "mode", "off"):GetChecked(), false)
+  M.click(find("CheckButton", "mode", "off"))
+  eq(ns.db.enabled, false, "Off keeps it off")
   M.click(find("CheckButton", "grid"))
   eq(ns.db.enabled, true, "grid")
   ns.Set("enabled", false)
@@ -260,16 +262,16 @@ test("a change in the window shows the overlay; the overlay checkbox itself does
   eq(ns.db.enabled, false, "moving the combat text is not about the overlay")
 end)
 
-test("recording mode from the checkbox says in the chat how to end it", function()
+test("recording mode from the window says in the chat how to end it", function()
   local ns = open()
-  M.click(find("CheckButton", "rec"))
+  M.click(find("CheckButton", "mode", "rec"))
   eq(ns.db.rec, true)
   local last = M.printed[#M.printed]
   ok(last:find(ns.L.msgRecNoKey, 1, true), "no key bound: /vcrop rec and where to bind one: " .. last)
   ns = open()
   _G.GetBindingKey = function(cmd) return cmd == "VERTICROP_REC" and "SHIFT-F9" or nil end
   _G.GetBindingText = function(k) return k == "SHIFT-F9" and "Shift-F9" or k end
-  M.click(find("CheckButton", "rec"))
+  M.click(find("CheckButton", "mode", "rec"))
   last = M.printed[#M.printed]
   ok(last:find(ns.L.msgRecKey:format("Shift-F9"), 1, true), "the bound key in the game's words: " .. last)
   _G.GetBindingKey, _G.GetBindingText = nil, nil
@@ -282,6 +284,59 @@ test("the platform has its own heading, greyed out with the platform choice", fu
   ok(head, "heading")
   M.click(find("CheckButton", "aspect", "1x1"))
   eq(head.textColor and head.textColor[1], 0.5, "grey without 9:16")
+  local note
+  for _, o in ipairs(M.all) do if o.parent == win and o.text == ns.L.zonesNote then note = o end end
+  ok(note, "the line under the row says why")
+end)
+
+test("mode row: Off, Layout, Recording are one choice", function()
+  local ns, win = open()
+  local off, layout, rec = find("CheckButton", "mode", "off"), find("CheckButton", "mode", "layout"), find("CheckButton", "mode", "rec")
+  eq(layout:GetChecked(), true); eq(off:GetChecked(), false); eq(rec:GetChecked(), false)
+  M.click(layout)
+  eq(layout:GetChecked(), true, "a click on the chosen button keeps it chosen")
+  M.click(off)
+  eq(ns.db.enabled, false); eq(ns.Mode(), "off"); eq(off:GetChecked(), true); eq(layout:GetChecked(), false)
+  M.click(rec)
+  eq(ns.db.rec, true); eq(ns.db.enabled, true); ok(not win:IsShown(), "recording closes the window")
+  ns.ToggleOptions(true)
+  eq(rec:GetChecked(), true, "opened again in recording mode")
+  M.click(layout)
+  eq(ns.db.rec, false); eq(ns.db.enabled, true, "Layout ends recording mode and keeps the overlay")
+  M.click(rec); ns.ToggleOptions(true); M.click(off)
+  eq(ns.db.rec, false); eq(ns.db.enabled, false, "Off ends both")
+end)
+
+test("format and platform rows explain the chosen button below", function()
+  local ns, win = open()
+  local function has(text)
+    for _, o in ipairs(M.all) do if o.kind == "FontString" and o.parent == win and o.text == text then return true end end
+  end
+  ok(has("Shorts, TikTok, Reels"), "format note without the 9:16 of the button")
+  ok(has(ns.L.platAll), "platform note")
+  M.click(find("CheckButton", "platform", "reels"))
+  ok(has("Instagram Reels"), "full platform name")
+  eq(find("CheckButton", "platform", "reels").text.text, "Reels", "short name on the button")
+  eq(find("CheckButton", "platform", "all").text.text, ns.L.platAllShort)
+end)
+
+test("Copy button opens the same box as a click on the values", function()
+  local ns = open({ phys = { 1920, 1080 } })
+  local b
+  for _, o in ipairs(controls("Button")) do if o.text == ns.L.btnCopy then b = o end end
+  M.click(b)
+  ok(VertiCropCopy:IsShown())
+  ok(VertiCropCopy.box:GetText():find("608", 1, true))
+end)
+
+test("key bindings stay in the game's AddOns category (another category is reported to taint)", function()
+  local xml = M.read("Bindings.xml")
+  local n = 0
+  for cat in xml:gmatch('category="([^"]+)"') do
+    n = n + 1
+    eq(cat, "ADDONS")
+  end
+  eq(n, 3)
 end)
 
 test("the crop values light up under the mouse: they can be clicked", function()
@@ -303,7 +358,7 @@ test("tooltips name the bound key, or where to bind one", function()
     f.scripts.OnEnter(f)
     return table.concat(GameTooltip.lines or {}, " ")
   end
-  local rec, overlay = find("CheckButton", "rec"), find("CheckButton", "enabled")
+  local rec, overlay = find("CheckButton", "mode", "rec"), find("CheckButton", "mode", "layout")
   ok(tip(rec):find(ns.L.tipNoKey, 1, true), "no key bound")
   _G.GetBindingKey = function(cmd)
     return ({ VERTICROP_REC = "SHIFT-F9", VERTICROP_TOGGLE = "F8", VERTICROP_OPTIONS = "CTRL-F8" })[cmd]
@@ -314,6 +369,11 @@ test("tooltips name the bound key, or where to bind one", function()
   local close
   for _, o in ipairs(controls("Button")) do if o.scripts.OnEnter and not o.text then close = o end end
   ok(close and tip(close):find(ns.L.tipKey:format("Ctrl-F8"), 1, true), "settings key on the close button")
+  -- the keys stand under their mode buttons too
+  ns.RefreshOptions()
+  local seen = {}
+  for _, o in ipairs(M.all) do if o.kind == "FontString" and o.parent == VertiCropOptions then seen[o.text or ""] = true end end
+  ok(seen["F8"] and seen["Shift-F9"], "overlay key under Layout, recording key under Recording")
   _G.GetBindingKey, _G.GetBindingText = nil, nil
 end)
 

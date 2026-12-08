@@ -61,8 +61,12 @@ end
 test("every text in the settings window fits on one line in every language", function()
   local all = strings()
   local budget = {
-    subtitle = 45, optEnabled = 34, optRec = 34, optAspect = 34, aspect9x16 = 34, aspect4x5 = 34,
-    aspect1x1 = 34, aspect16x9 = 34, optPlatform = 34, optZones = 34, platAll = 30, optBox = 34, zonesNote = 30, optGrid = 34,
+    subtitle = 45, aspect9x16 = 34, aspect4x5 = 34,
+    aspect1x1 = 34, aspect16x9 = 34, optZones = 34, platAll = 26, optBox = 34, zonesNote = 26, optGrid = 34,
+    -- mode buttons are 98 wide, format and platform buttons 52, their row labels 84 (small font
+    -- on the buttons: about 6.5 units a letter; GameFontNormal on the labels: about 7.5)
+    modeOff = 14, modeLayout = 14, modeRec = 14, platAllShort = 7, optAspect = 11, optPlatform = 11,
+    secFrame = 24, secShow = 24, secCrop = 24, secCT = 24, btnCopy = 15,
     optLabels = 34, optCT = 34, btnCTMove = 18, btnCTDone = 18, optAlpha = 36, cropUnknown = 40, btnReset = 16, btnResetSure = 16,
   }
   for lang, t in pairs(all) do
@@ -70,8 +74,6 @@ test("every text in the settings window fits on one line in every language", fun
       local text = t[key]:gsub("%%d", "100")
       ok(width(text) <= max, lang .. "." .. key .. " is " .. width(text) .. " wide, budget " .. max)
     end
-    -- "Only for 9:16." stands on the line of the "Platform" heading (window height for UI scale 1.15)
-    ok(width(t.optPlatform) + width(t.zonesNote) <= 36, lang .. ": platform heading and note on one line")
     -- crop values: two fixed lines, numbers of a 3440x1440 screen
     local crop = t.cropInfo:format(1152, 1440, 1144, 1144) .. "\n" .. t.cropTB:format(1144, 1144)
     for line in crop:gmatch("[^\n]+") do

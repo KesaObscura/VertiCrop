@@ -140,7 +140,7 @@ zones), reap.video and vidpros.com (comparisons, Reels).
   Done: 1.5.6 (overlay on change, recording line, "оверлей", platform heading, copy hover) and
   1.5.7 (keys in tooltips, platform commands, window-size line: physical size compared a second
   after the last size event, only while the overlay is on; Tip asks function texts on every hover).
-- After the raids (1.6.0), concept C: a mode row Off / Layout / Recording (later Stream) instead
+- Done in 1.6.0 (built 2026-12-08, the owner asked for it before the raids; new screenshots, videos and the gallery follow with it). Concept C: a mode row Off / Layout / Recording (later Stream) instead
   of the two checkboxes, format and platform as rows of buttons, sections with headings
   (Frame, What to show, OBS and editor, Combat text, later Recording and stream). All settings
   stay visible; sections can become collapsible later. Stream mode lands as the fourth mode.
@@ -149,9 +149,13 @@ zones), reap.video and vidpros.com (comparisons, Reels).
 
 - Own section in the game's key bindings (owner, 2026-12-02): `Bindings.xml` uses
   `category="ADDONS"`, so the three keys sit in the shared "AddOns" list; other addons (Questie,
-  LayerSwap) have their own collapsible section through their own `category` name. Try
-  `category="VertiCrop"` after the raids, check in game on Classic and Forever how old and new key
-  binding screens show it, then decide whether the "VertiCrop: " prefix in the names can go.
+  LayerSwap) have their own collapsible section through their own `category` name. **Not in 1.6.0**
+  (2026-12-08): built and taken out again. A Blizzard forum thread ("Bindings.xml - taint and other
+  issues", us.forums.blizzard.com/en/wow/t/bindingsxml-taint-and-other-issues/1394681) reports that
+  any category other than ADDONS taints and that the header is ignored; a 2014 WoWInterface thread
+  says custom categories work. Neither page could be read from the session, nothing is checked in
+  game, and taint on WoW Forever already broke the combat text once (1.5.0). If ever: a test build
+  with only this change, the owner checks combat text, key binding screen and /vcrop selftest.
 - Done in 1.5.8: key names formatted by VertiCrop (modifiers Shift/Ctrl/Alt/Cmd, the key from the
   game's `KEY_*` strings), because `GetBindingText(key)` gave raw names like "SHIFT-R" in game; the window size
   line no longer repeats "crop for OBS"; `/vcrop selftest` (`SelfTest.lua`, about 35 steps of 0.5 s).
@@ -161,8 +165,9 @@ zones), reap.video and vidpros.com (comparisons, Reels).
     (new line, 9 languages). Not checked in game whether BugGrabber does this.
   - Combat text mode "scroll down" (`floatingCombatTextFloatMode_v2` = "2"): the game starts the text
     from the top of the font string, the sample "-123" still moves up. Read the CVar in TextMover.lua.
-  - A combat text box open before the self-test is not open again after it.
-  - zhCN/zhTW: no space after "。" when msgRecKey follows msgRecOn; decimal comma in de/fr/es/ru/pt
+  - Done in 1.6.0: a combat text box open before the self-test is open again after it; zhCN/zhTW
+    join two sentences without a space (`ns.SEP`).
+  - Decimal comma in de/fr/es/ru/pt
     for the shown values (not in the copy line); "Strg" instead of "Ctrl" on German clients (check
     `CTRL_KEY_TEXT` in game first); tooltips name only the first key bound (`GetBindingKey`).
 - Streaming mode: corner marks outside the frame instead of the darkening and the full border,

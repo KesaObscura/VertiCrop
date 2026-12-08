@@ -1,5 +1,15 @@
 # Changelog
 
+**VertiCrop 1.6.0**
+
+New settings window:
+- One row instead of two checkboxes: **Off / Layout / Recording**. Layout shows the frame with the zones, Recording the clean frame for your clip. The keys you bound stand under their buttons
+- Format and platform are rows of buttons (9:16, 4:5, 1:1, 16:9 and All, Shorts, TikTok, Reels); a line below each row says what the chosen one is for. Without 9:16 the platform row is greyed out and the line says why
+- Sections with headings: Frame, What to show, OBS and editor, Combat text. Everything stays visible, and the window is shorter than before
+- A "Copy" button next to the crop values; a click on the values still works
+- `/vcrop selftest` clicks through the mode row too; a combat text box that was open before the test is open again after it
+- Chinese: no stray space between two sentences in the chat lines
+
 **VertiCrop 1.5.8**
 
 Raid ready:

@@ -5,8 +5,8 @@ local floor = math.floor
 -- Own small window instead of Blizzard templates for checkboxes and sliders: those templates
 -- differ between Retail, Classic and Forever. Only textures every client ships are used.
 local win
-local checks, radios = {}, {}
-local slider, sliderText, cropText, zonesNote, moveButton, platHead
+local checks, radios = {}, {} -- radios: the buttons of the rows
+local slider, sliderText, cropText, zonesNote, moveButton, platHead, aspectNote, keyToggle, keyRec
 local refreshing = false
 
 local TEXT_ON, TEXT_OFF = { 1, 1, 1 }, { 0.5, 0.5, 0.5 }
@@ -80,33 +80,29 @@ local function Check(parent, key, label, tip, x, y)
   return cb
 end
 
--- radio button bound to one value of a setting
-local RADIO = "Interface\\Buttons\\UI-RadioButton"
-local function RadioTexture(cb, left, right)
-  local t = cb:CreateTexture()
-  t:SetTexture(RADIO)
-  t:SetTexCoord(left, right, 0, 1)
-  t:SetAllPoints()
-  return t
-end
-
-local function Radio(parent, key, value, label, tip, x, y)
+-- one button of a row (mode, format, platform): flat, the chosen one is lit. A CheckButton, so
+-- the chosen state is the checked state; own textures (the game's radio art differs by client)
+local function Seg(parent, key, value, label, title, tip, x, y, w, onClick)
   local cb = CreateFrame("CheckButton", nil, parent)
-  cb:SetSize(16, 16)
+  cb:SetSize(w, 22)
   cb:SetPoint("TOPLEFT", x, y)
-  cb:SetNormalTexture(RadioTexture(cb, 0, 0.25))
-  cb:SetCheckedTexture(RadioTexture(cb, 0.25, 0.5))
-  local hl = RadioTexture(cb, 0.5, 0.75)
-  hl:SetBlendMode("ADD")
+  local bg = Line(cb, "BACKGROUND", 0.13, 0.15, 0.21, 1)
+  bg:SetAllPoints()
+  local on = Line(cb, "BORDER", 0.12, 0.36, 0.52, 1)
+  on:SetAllPoints()
+  cb:SetCheckedTexture(on)
+  local hl = Line(cb, "HIGHLIGHT", 1, 1, 1, 0.08)
+  hl:SetAllPoints()
   cb:SetHighlightTexture(hl)
   cb.text = Text(cb, "GameFontHighlightSmall", label)
-  cb.text:SetPoint("LEFT", cb, "RIGHT", 4, 0)
-  cb:SetHitRectInsets(0, -200, 0, 0)
+  cb.text:SetPoint("CENTER", 0, 0)
   cb:SetScript("OnClick", function()
     if refreshing then return end
-    Change(key, value)
+    onClick(value)
+    -- a click on the chosen button unticks it in the game: show the real state again
+    ns.RefreshOptions()
   end)
-  Tip(cb, label, tip)
+  Tip(cb, title, tip)
   cb.key, cb.value = key, value
   radios[#radios + 1] = cb
   return cb
@@ -118,21 +114,51 @@ local function SetActive(cb, on)
   cb.text:SetTextColor(c[1], c[2], c[3])
 end
 
+-- the three states of the overlay as one choice: off, layout (frame and zones), recording
+function ns.Mode()
+  local d = ns.db
+  return d.rec and "rec" or d.enabled and "layout" or "off"
+end
+
+function ns.SetMode(mode)
+  if mode == "rec" then
+    Change("rec", true)
+    return
+  end
+  -- leaving recording mode from the window keeps the layout view unless "off" was asked
+  if ns.db.rec then ns.Set("rec", false) end
+  ns.Set("enabled", mode == "layout")
+end
+
 function ns.RefreshOptions()
   if not win or not ns.db then return end
   local d = ns.db
   refreshing = true
   local is916 = d.aspect == "9x16"
+  local zonesOn = (d.zones or d.box) and is916
   for _, cb in ipairs(checks) do
     cb:SetChecked(d[cb.key] and true or false)
     if cb.key == "box" or cb.key == "zones" then SetActive(cb, is916) end
   end
+  local mode = ns.Mode()
   for _, cb in ipairs(radios) do
-    cb:SetChecked(d[cb.key] == cb.value)
-    if cb.key == "platform" then SetActive(cb, (d.zones or d.box) and is916) end
+    if cb.key == "mode" then
+      cb:SetChecked(mode == cb.value)
+    else
+      cb:SetChecked(d[cb.key] == cb.value)
+    end
+    if cb.key == "platform" then SetActive(cb, zonesOn) end
   end
-  if (d.zones or d.box) and is916 then platHead:SetTextColor(1, 0.82, 0) else platHead:SetTextColor(0.5, 0.5, 0.5) end
-  if is916 then zonesNote:Hide() else zonesNote:Show() end
+  -- the keys bound to the overlay and to recording mode, under their buttons
+  keyToggle:SetText(ns.KeyName("VERTICROP_TOGGLE") or "")
+  keyRec:SetText(ns.KeyName("VERTICROP_REC") or "")
+  local a = ns.Aspect(d.aspect)
+  -- "9:16  Shorts, TikTok, Reels": the button already says 9:16
+  aspectNote:SetText(a and (L[a.label]:gsub("^%S+%s+", "")) or "")
+  if zonesOn then platHead:SetTextColor(1, 0.82, 0) else platHead:SetTextColor(0.5, 0.5, 0.5) end
+  -- under the platform row: the chosen platform, or why the row is greyed out
+  local p = ns.Platform(d.platform)
+  zonesNote:SetText(is916 and (p and p.name or L.platAll) or L.zonesNote)
   slider:SetValue(d.alpha)
   sliderText:SetText(L.optAlpha:format(d.alpha))
   cropText:SetText(ns.CropText())
@@ -156,9 +182,22 @@ local function EscCloses(on)
   if on then table.insert(UISpecialFrames, "VertiCropOptions") end
 end
 
+local LEFT, WIDTH = 14, 302 -- the window's content column
+
+-- section heading: gold text and a thin line to the right edge
+local function Section(parent, text, y)
+  local fs = Text(parent, "GameFontNormal", text)
+  fs:SetPoint("TOPLEFT", LEFT, y)
+  local line = Line(parent, "ARTWORK", 0.31, 0.76, 0.97, 0.35)
+  line:SetPoint("LEFT", fs, "RIGHT", 8, 0)
+  line:SetPoint("RIGHT", parent, "RIGHT", -LEFT, 0)
+  line:SetHeight(1)
+  return fs
+end
+
 local function Build()
   win = CreateFrame("Frame", "VertiCropOptions", UIParent)
-  win:SetSize(330, 666)
+  win:SetSize(330, 584)
   win:SetPoint("RIGHT", UIParent, "RIGHT", -40, 0)
   -- the place the window was dragged to last time
   local pos = ns.db and ns.db.pos
@@ -198,60 +237,73 @@ local function Build()
   end
 
   local title = Text(win, "GameFontNormalLarge", "VertiCrop |cff8a93a6" .. ns.VERSION .. "|r")
-  title:SetPoint("TOPLEFT", 14, -12)
+  title:SetPoint("TOPLEFT", LEFT, -12)
   local sub = Text(win, "GameFontHighlightSmall", L.subtitle)
-  sub:SetPoint("TOPLEFT", 14, -34)
+  sub:SetPoint("TOPLEFT", LEFT, -34)
 
   local close = CreateFrame("Button", nil, win, "UIPanelCloseButton")
   close:SetPoint("TOPRIGHT", 2, 2)
   close:SetScript("OnClick", function() win:Hide() end)
   Tip(close, L.optClose, function() return ns.KeyLine("VERTICROP_OPTIONS") end)
 
+  -- mode row: off / layout / recording. The tooltips name the key bound to the same thing (or
+  -- where to bind one); the key itself stands under its button
   local y = -56
-  -- the tooltips name the key bound to the same thing (or where to bind one)
-  Check(win, "enabled", L.optEnabled, function()
+  local mw = 98
+  Seg(win, "mode", "off", L.modeOff, L.modeOff, L.tipModeOff, LEFT, y, mw, ns.SetMode)
+  local layout = Seg(win, "mode", "layout", L.modeLayout, L.optEnabled, function()
     return L.tipEnabled .. "\n\n" .. ns.KeyLine("VERTICROP_TOGGLE")
-  end, 12, y)
-  Check(win, "rec", L.optRec, function()
+  end, LEFT + mw + 4, y, mw, ns.SetMode)
+  local rec = Seg(win, "mode", "rec", L.modeRec, L.optRec, function()
     return L.tipRec .. "\n\n" .. ns.KeyLine("VERTICROP_REC")
-  end, 12, y - 26)
+  end, LEFT + 2 * (mw + 4), y, mw, ns.SetMode)
+  keyToggle = Text(win, "GameFontDisableSmall", "")
+  keyToggle:SetPoint("TOP", layout, "BOTTOM", 0, -3)
+  keyRec = Text(win, "GameFontDisableSmall", "")
+  keyRec:SetPoint("TOP", rec, "BOTTOM", 0, -3)
 
-  y = y - 62
+  -- frame: format and platform as rows of buttons, the chosen one explained below the row
+  y = y - 44
+  Section(win, L.secFrame, y)
+  local col, bw = LEFT + 94, 50 -- the buttons start right of the row labels
+  y = y - 22
   local fmt = Text(win, "GameFontNormal", L.optAspect)
-  fmt:SetPoint("TOPLEFT", 16, y)
+  fmt:SetPoint("TOPLEFT", LEFT + 2, y - 4)
   for i, a in ipairs(ns.ASPECTS) do
-    Radio(win, "aspect", a.id, L[a.label], L.tipAspect, 18, y - 2 - 20 * i)
+    Seg(win, "aspect", a.id, a.short, function() return L[a.label] end, L.tipAspect,
+      col + (i - 1) * (bw + 2), y, bw, function(v) Change("aspect", v) end)
   end
+  aspectNote = Text(win, "GameFontDisableSmall", "")
+  aspectNote:SetPoint("TOPLEFT", col, y - 25)
 
-  -- the platform has its own heading: the dead zones and the safe box below both use it
-  y = y - 2 - 20 * (#ns.ASPECTS + 1) - 8
+  -- the platform has its own row: the dead zones and the safe box below both use it
+  y = y - 42
   platHead = Text(win, "GameFontNormal", L.optPlatform)
-  platHead:SetPoint("TOPLEFT", 16, y)
-  -- why platforms, dead zones and safe box are greyed out: on the heading's line, keeps the window
-  -- short enough for UI scale 1.15 (about 668 high)
-  zonesNote = Text(win, "GameFontDisableSmall", L.zonesNote)
-  zonesNote:SetPoint("LEFT", platHead, "RIGHT", 8, 0)
+  platHead:SetPoint("TOPLEFT", LEFT + 2, y - 4)
   for i, p in ipairs(ns.PLATFORMS) do
-    local r = Radio(win, "platform", p.id, p.name or L.platAll, L.tipPlatform, 18, y - 2 - 20 * i)
-    Tip(r, L.optPlatform .. ": " .. (p.name or L.platAll), L.tipPlatform)
+    Seg(win, "platform", p.id, p.short or L.platAllShort, L.optPlatform .. ": " .. (p.name or L.platAll),
+      L.tipPlatform, col + (i - 1) * (bw + 2), y, bw, function(v) Change("platform", v) end)
   end
+  -- the chosen platform, or why platforms, dead zones and safe box are greyed out
+  zonesNote = Text(win, "GameFontDisableSmall", "")
+  zonesNote:SetPoint("TOPLEFT", col, y - 25)
 
-  y = y - 2 - 20 * (#ns.PLATFORMS + 1) - 8
+  y = y - 46
+  Section(win, L.secShow, y)
+  y = y - 18
   Check(win, "zones", L.optZones, L.tipZones, 12, y)
-  local box = Check(win, "box", L.optBox, L.tipBox, 12, y - 26)
+  local box = Check(win, "box", L.optBox, L.tipBox, 12, y - 24)
   box.onColor = { 1, 0.82, 0.1 }
+  Check(win, "grid", L.optGrid, L.tipGrid, 12, y - 48)
+  Check(win, "labels", L.optLabels, L.tipLabels, 12, y - 72)
 
-  y = y - 58
-  Check(win, "grid", L.optGrid, L.tipGrid, 12, y)
-  Check(win, "labels", L.optLabels, L.tipLabels, 12, y - 26)
-
-  y = y - 64
-  sliderText = Text(win, "GameFontNormal", "")
-  sliderText:SetPoint("TOPLEFT", 16, y)
+  y = y - 102
+  sliderText = Text(win, "GameFontHighlight", "")
+  sliderText:SetPoint("TOPLEFT", LEFT + 2, y)
   slider = CreateFrame("Slider", nil, win)
   slider:SetOrientation("HORIZONTAL")
-  slider:SetSize(260, 16)
-  slider:SetPoint("TOPLEFT", 18, y - 20)
+  slider:SetSize(WIDTH - 8, 16)
+  slider:SetPoint("TOPLEFT", LEFT + 4, y - 18)
   slider:SetMinMaxValues(0, 100)
   slider:SetValueStep(5)
   if slider.SetObeyStepOnDrag then slider:SetObeyStepOnDrag(true) end
@@ -268,8 +320,11 @@ local function Build()
   end)
   Tip(slider, function() return L.optAlpha:format(ns.db.alpha) end, L.tipAlpha)
 
+  -- OBS and editor: the crop values and a button that puts them into a box to copy
+  y = y - 48
+  Section(win, L.secCrop, y)
   cropText = Text(win, "GameFontHighlightSmall", "")
-  cropText:SetPoint("TOPLEFT", 16, y - 44)
+  cropText:SetPoint("TOPLEFT", LEFT + 2, y - 22)
   cropText:SetWidth(298)
   local cropHover = CreateFrame("Frame", nil, win)
   cropHover:SetPoint("TOPLEFT", cropText, "TOPLEFT")
@@ -279,11 +334,12 @@ local function Build()
   local cropHl = Line(cropHover, "ARTWORK", 0.31, 0.76, 0.97, 0.14)
   cropHl:SetPoint("TOPLEFT", -4, 3); cropHl:SetPoint("BOTTOMRIGHT", 4, -3)
   cropHl:Hide()
-  Tip(cropHover, ns.CropText, function()
+  local function CropTip()
     local editor, soft = ns.CropEditorText()
     return L.tipCropInfo .. (editor and ("\n\n" .. editor) or "") .. (soft and ("\n\n" .. soft) or "")
       .. "\n\n" .. L.tipCopy
-  end, cropHl)
+  end
+  Tip(cropHover, ns.CropText, CropTip, cropHl)
   -- a click puts the values into a box to copy (WoW has no clipboard API: Ctrl+C in an edit box);
   -- a child of the window, so it closes with it and never ends up in a recording
   local copy = CreateFrame("Frame", "VertiCropCopy", win)
@@ -297,37 +353,43 @@ local function Build()
   cbg:SetAllPoints()
   local hint = Text(copy, "GameFontDisableSmall", L.copyHint)
   hint:SetPoint("TOPLEFT", 10, -6)
-  local box = CreateFrame("EditBox", nil, copy)
-  box:SetSize(290, 20)
-  box:SetPoint("BOTTOMLEFT", 10, 6)
-  box:SetFontObject(_G.GameFontHighlightSmall)
-  box:SetAutoFocus(false)
-  local boxbg = Line(box, "BACKGROUND", 0, 0, 0, 0.6)
-  boxbg:SetAllPoints()
-  local function Close() box:ClearFocus(); copy:Hide() end
-  box:SetScript("OnEscapePressed", Close)
-  box:SetScript("OnEnterPressed", Close)
-  box:SetScript("OnEditFocusLost", function() copy:Hide() end)
-  copy.box = box
+  local edit = CreateFrame("EditBox", nil, copy)
+  edit:SetSize(290, 20)
+  edit:SetPoint("BOTTOMLEFT", 10, 6)
+  edit:SetFontObject(_G.GameFontHighlightSmall)
+  edit:SetAutoFocus(false)
+  local editbg = Line(edit, "BACKGROUND", 0, 0, 0, 0.6)
+  editbg:SetAllPoints()
+  local function Close() edit:ClearFocus(); copy:Hide() end
+  edit:SetScript("OnEscapePressed", Close)
+  edit:SetScript("OnEnterPressed", Close)
+  edit:SetScript("OnEditFocusLost", function() copy:Hide() end)
+  copy.box = edit
   Tip(copy, L.copyHint)
   function ns.ShowCopy(noFocus)
     local editor = ns.CropEditorText()
     local text = ns.CropText():gsub("\n", " | ") .. (editor and (" | " .. editor) or "")
     copy:Show()
-    box:SetText(text)
-    if noFocus then box:ClearFocus() else box:SetFocus() end
-    box:HighlightText()
+    edit:SetText(text)
+    if noFocus then edit:ClearFocus() else edit:SetFocus() end
+    edit:HighlightText()
   end
   cropHover:SetScript("OnMouseUp", function() ns.ShowCopy() end)
+  -- the same as a button: a click on plain numbers is easy to miss
+  local copyButton = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
+  copyButton:SetSize(110, 22)
+  copyButton:SetPoint("TOPRIGHT", -LEFT, y - 62)
+  copyButton:SetText(L.btnCopy)
+  copyButton:SetScript("OnClick", function() ns.ShowCopy() end)
+  Tip(copyButton, L.btnCopy, CropTip)
 
   -- the game's own self combat text: move it, e.g. into the 9:16 frame
   y = y - 92
-  local sep = Line(win, "ARTWORK", 0.31, 0.76, 0.97, 0.35)
-  sep:SetPoint("TOPLEFT", 14, y + 8); sep:SetSize(300, 1)
-  Check(win, "ctMove", L.optCT, L.tipCT, 12, y)
+  Section(win, L.secCT, y)
+  Check(win, "ctMove", L.optCT, L.tipCT, 12, y - 18)
   moveButton = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
   moveButton:SetSize(130, 22)
-  moveButton:SetPoint("TOPLEFT", 40, y - 28)
+  moveButton:SetPoint("TOPLEFT", 40, y - 44)
   moveButton:SetScript("OnClick", function() ns.ToggleTextMover() end)
   Tip(moveButton, function()
     return ns.TextMoverShown and ns.TextMoverShown() and L.btnCTDone or L.btnCTMove

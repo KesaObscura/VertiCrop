@@ -78,6 +78,15 @@ do
       ns.ToggleOptions(true)
       ns.TouchTooltips()
     end)
+    -- the mode row, through the same path as its buttons
+    add("mode row: off, layout, recording, off", function(db)
+      on(db)
+      ns.ToggleOptions(true)
+      ns.SetMode("off")
+      ns.SetMode("layout")
+      ns.SetMode("rec")
+      ns.SetMode("off")
+    end)
     add("copy box", function(db)
       on(db)
       ns.ToggleOptions(true)
@@ -159,6 +168,8 @@ do
     Restore(db, db.selftestBackup)
     db.selftestBackup = nil
     if ns.OptionsShown and ns.OptionsShown() ~= r.window then pcall(ns.ToggleOptions, r.window) end
+    -- the combat text box was open before the test: open again (never in recording mode)
+    if r.mover and r.window and ns.ToggleTextMover then pcall(ns.ToggleTextMover, true) end
     pcall(Draw)
     local done, total = r.i - 1, #r.steps
     if not stopped then done = total end
@@ -168,7 +179,7 @@ do
     if stopped then
       ns.Say(L.stStopped:format(done, total, secs, where))
     else
-      ns.Say(L.stDone:format(done, total, secs, where) .. (#errors == 0 and (" " .. L.stNoErrors) or ""))
+      ns.Say(L.stDone:format(done, total, secs, where) .. (#errors == 0 and (ns.SEP .. L.stNoErrors) or ""))
     end
     if #errors > 0 then
       ns.Say(L.stErrors)
@@ -230,7 +241,8 @@ do
     db.selftestBackup = Save(db)
     run = { steps = Steps(), i = 0, errors = {}, seen = {}, time = 0, wait = 0,
       combat = InCombatLockdown and InCombatLockdown() == true or false,
-      window = ns.OptionsShown and ns.OptionsShown() or false }
+      window = ns.OptionsShown and ns.OptionsShown() or false,
+      mover = ns.TextMoverShown and ns.TextMoverShown() or false }
     -- errors in our frame scripts (the overlay, tooltips) go into the list too; other addons'
     -- errors go on to the game's handler (BugSack) as usual
     if geterrorhandler and seterrorhandler then

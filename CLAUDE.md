@@ -82,11 +82,12 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
 - `ns.Set("rec", true)` also sets `enabled` and closes the settings window; the recording key is
   "clean frame on / everything off": it starts recording mode (also with the overlay hidden) and
   ends it with the overlay hidden (1.5.2, streamer review: no zones at the end of a clip).
-  Unticking recording mode in the window keeps the layout view. The compartment click gets a button name or a table with `buttonName`.
+  The settings window has one mode row (`ns.Mode()` / `ns.SetMode`: off, layout, rec) instead of two checkboxes (1.6.0, concept C of the 29 Nov UI reviews): "Layout" from recording mode keeps the overlay, "Off" ends both. Format and platform are rows of flat CheckButtons (`Seg`, own colour textures), sections have headings; all settings stay visible (584 high, was 666). The compartment click gets a button name or a table with `buttonName`.
 - Never close Blizzard's SettingsPanel / InterfaceOptionsFrame from addon code (tainted settings
   callbacks); our window is FULLSCREEN_DIALOG above it. Closing that panel goes back to the game
   menu and hides every UISpecialFrames entry, so the window is in UISpecialFrames (Esc closes it)
   only when it was opened while the game's options were not shown (owner found it on Classic).
+- Key bindings stay in `category="ADDONS"`: an own category was built for 1.6.0 and taken out again (a Blizzard forum thread, "Bindings.xml - taint and other issues", reports that any other category taints; not readable from the session, not checked in game). Only with a separate test build, never together with other changes.
 - The addon compartment (minimap addon menu) exists only on Mainline (Retail, Forever), not on
   the Classic clients (UI source, 2026-11): `msgMenu` is added to msgFirst only with
   `AddonCompartmentFrame`.

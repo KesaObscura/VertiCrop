@@ -56,10 +56,11 @@ you.
 - **Off at every login**: a tool for setting up and recording, not for playing. `/vcrop` or your
   key binding switches it on; all other settings are kept.
 - **Settings window** (`/vcrop opt`), also in the game's *Options → AddOns* and in the addon menu
-  at the minimap on Retail and WoW Forever (left click: settings, right click: overlay on/off). Every option explains
+  at the minimap on Retail and WoW Forever (left click: settings, right click: overlay on/off). One row
+  switches Off / Layout / Recording, format and platform are rows of buttons. Every option explains
   itself on hover.
 - **Key bindings** (*Options → Key Bindings*, entries starting with "VertiCrop:"): overlay on/off, recording mode on/off,
-  settings. The tooltips in the settings window name the keys you bound.
+  settings. The settings window shows the keys you bound under the mode buttons and in the tooltips.
 - **Window size warning**: when the game window gets another size while the overlay is on, the new crop values
   come in the chat.
 - 9 languages: English, Deutsch, Español, Français, Русский, 한국어, Português, 简体中文, 繁體中文.
@@ -166,7 +167,7 @@ your settings back). Lua errors are easiest to read with BugGrabber + BugSack.
 
 Plain Lua 5.1, no libraries. Files load in TOC order: `Locale.lua` → `Core.lua` → `TextMover.lua` →
 `Options.lua` → `SelfTest.lua`;
-`Bindings.xml` is loaded by the game. Checkboxes, radio buttons and the slider are built from
+`Bindings.xml` is loaded by the game. Checkboxes, the button rows and the slider are built from
 textures every client ships, not from Blizzard templates, because those differ between game
 versions.
 
