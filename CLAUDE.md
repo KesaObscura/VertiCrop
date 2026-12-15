@@ -27,7 +27,9 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
   (same contents as `.pkgmeta` packages).
 - Work on the session branch; `main` changes only through a PR the owner merges (squash).
 - Notes (confirmed interface numbers, safe zone sources, release format, plans) are kept outside
-  this repository. This repository holds only what the addon needs: code, tests, tools, player
+  this repository, in the owner's private repository (folder `VertiCrop/`: `VC-NOTES.md`,
+  `notes.md`). Before any work, attach that repository (ask the owner if it is not in the
+  session) and read them. This repository holds only what the addon needs: code, tests, tools, player
   docs, license, gallery images and this file.
 
 ## Keep in sync on every user-visible change
