@@ -49,17 +49,18 @@ you.
 - **Crop values for OBS** in pixels: width, height, left, right, and top and bottom when the
   screen is narrower than the format (`/vcrop px` or the settings window). Enter them in the
   crop of the game capture item in OBS (*Edit Transform*, Ctrl+E) or in your video editor; for
-  editors `/vcrop px` also gives the cut in percent and the scale factor to 1080×1920. A click on
-  the values in the settings window puts them into a box to copy (Ctrl+C).
+  editors `/vcrop px` also gives the cut in percent and the scale factor to 1080×1920. The Copy
+  button in the settings window (or a click on the values) puts them into a box to copy (Ctrl+C).
 - Lines stay 1–2 screen pixels thick at any UI scale; the frame follows resolution and UI scale
   changes.
 - **Off at every login**: a tool for setting up and recording, not for playing. `/vcrop` or your
   key binding switches it on; all other settings are kept.
 - **Settings window** (`/vcrop opt`), also in the game's *Options → AddOns* and in the addon menu
-  at the minimap on Retail and WoW Forever (left click: settings, right click: overlay on/off). Every option explains
+  at the minimap on Retail and WoW Forever (left click: settings, right click: overlay on/off). One row
+  switches Off / Layout / Recording, format and platform are rows of buttons. Every option explains
   itself on hover.
 - **Key bindings** (*Options → Key Bindings*, entries starting with "VertiCrop:"): overlay on/off, recording mode on/off,
-  settings. The tooltips in the settings window name the keys you bound.
+  settings. The settings window shows the keys you bound under the mode buttons and in the tooltips.
 - **Window size warning**: when the game window gets another size while the overlay is on, the new crop values
   come in the chat.
 - 9 languages: English, Deutsch, Español, Français, Русский, 한국어, Português, 简体中文, 繁體中文.
@@ -166,7 +167,7 @@ your settings back). Lua errors are easiest to read with BugGrabber + BugSack.
 
 Plain Lua 5.1, no libraries. Files load in TOC order: `Locale.lua` → `Core.lua` → `TextMover.lua` →
 `Options.lua` → `SelfTest.lua`;
-`Bindings.xml` is loaded by the game. Checkboxes, radio buttons and the slider are built from
+`Bindings.xml` is loaded by the game. Checkboxes, the button rows and the slider are built from
 textures every client ships, not from Blizzard templates, because those differ between game
 versions.
 
@@ -200,8 +201,8 @@ with the same `%d` placeholders; `tests/run.lua` checks that.
 From the author, for WoW Forever only (client 1.60.1):
 
 - [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever) — time to die
-  (TTD) for WoW Forever: about how many seconds your target and every enemy have left, live in
-  combat, also above their nameplates.
+  (TTD) for WoW Forever: about how many seconds your target, your focus and every enemy have left,
+  live in combat, also beside their nameplates.
 - [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever) — never waste a
   mana potion in WoW Forever: the right potion, rune, mana gem or mana spell lights up when it fits
   your missing mana.

@@ -4,7 +4,7 @@ VertiCrop draws the **9:16 crop frame** over World of Warcraft and marks the **s
 
 ![9:16 crop frame with YouTube Shorts, TikTok and Instagram Reels safe zones in World of Warcraft; on the phone: the cropped vertical video](https://raw.githubusercontent.com/KesaObscura/VertiCrop/main/docs/gallery/01_hero.png)
 
-**New in 1.5.8:** `/vcrop selftest` checks every setting in your game in about 18 seconds and names any error; key names read like the game's menus. In 1.5.7: `/vcrop tiktok` (or `shorts`, `reels`, `all`) picks the platform.
+**New in 1.6.1:** a new settings window: one row Off / Layout / Recording, format and platform as rows of buttons, sections with headings, a Copy button for the crop values. In 1.5.8: `/vcrop selftest` checks every setting in your game in about 18 seconds and names any error.
 
 One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Cataclysm Classic, Mists of Pandaria Classic and WoW Forever** (see *Tested so far*).
 
@@ -21,11 +21,11 @@ One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Ca
 - **Grid**: rule-of-thirds lines and a center cross to place your character.
 - **Move combat text**: the game's own floating combat text about you (damage taken, heals received) starts where you drag it — off your character, next to your unit frames, wherever it reads best in the clip — and is drawn above other frames. Font, colours and float mode stay the game's (its self combat text must be on in the game options); switched off, the game's own place comes back.
 - **Recording mode**: one key hides everything inside the frame. Only the dark sides and a thin border stay — **outside** the frame, so cropping cuts them away. Record with the frame on. The same key ends it with the overlay hidden: no zones flash at the end of a clip or a saved replay.
-- **Crop values for OBS** in pixels (width, height, left, right; top and bottom when the screen is narrower than the format): enter them in the crop of the game capture item in OBS (*Edit Transform*, Ctrl+E) or in your video editor. `/vcrop px` prints them, plus the cut in percent and the scale factor for your video editor; a click on them in the settings window puts them into a box to copy (Ctrl+C).
+- **Crop values for OBS** in pixels (width, height, left, right; top and bottom when the screen is narrower than the format): enter them in the crop of the game capture item in OBS (*Edit Transform*, Ctrl+E) or in your video editor. `/vcrop px` prints them, plus the cut in percent and the scale factor for your video editor; the Copy button in the settings window (or a click on them) puts them into a box to copy (Ctrl+C).
 - **Sharp at any UI scale**: lines are 1–2 screen pixels thick, the frame follows resolution and UI scale changes.
 - **Off at every login**: a tool for setting up and recording, not for playing — `/vcrop` or your key binding switches it on, all other settings are kept.
-- **Settings window** with an explanation on every option: `/vcrop opt`, the game's *Options > AddOns*, or, on Retail and WoW Forever, the addon menu at the minimap (left click: settings, right click: overlay on/off).
-- **Key bindings**: overlay on/off, recording mode on/off, settings; the tooltips in the settings name your keys.
+- **Settings window** with one row Off / Layout / Recording, format and platform as buttons, and an explanation on every option: `/vcrop opt`, the game's *Options > AddOns*, or, on Retail and WoW Forever, the addon menu at the minimap (left click: settings, right click: overlay on/off).
+- **Key bindings**: overlay on/off, recording mode on/off, settings; the settings window shows your keys.
 - **Window size warning**: change the size of the game window while the overlay is on and VertiCrop says the new crop values in the chat.
 - Never moves your frames: it only draws on top of the screen and lets every mouse click through (only the game's combat text moves, if you tick *Move combat text*).
 - 9 languages: English, Deutsch, Español, Français, Русский, 한국어, Português, 简体中文, 繁體中文.
@@ -117,5 +117,5 @@ Vollständig auf Deutsch · Totalmente en español · Entièrement en français 
 
 From the author, for WoW Forever only (client 1.60.1):
 
-- [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever) — time to die (TTD) for WoW Forever: about how many seconds your target and every enemy have left, live in combat, also above their nameplates.
+- [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever) — time to die (TTD) for WoW Forever: about how many seconds your target, your focus and every enemy have left, live in combat, also beside their nameplates.
 - [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever) — never waste a mana potion in WoW Forever: the right potion, rune, mana gem or mana spell lights up when it fits your missing mana.

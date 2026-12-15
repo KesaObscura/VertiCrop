@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "1.5.8"
+ns.VERSION = "1.6.1"
 local PREFIX = "|cff4fc3f7VertiCrop|r: "
 local floor, max, min = math.floor, math.max, math.min
 
@@ -20,9 +20,9 @@ ns.ASPECTS = {
 -- Rounded from measured 1080x1920 layouts; the apps change them, so they are a guide only.
 ns.PLATFORMS = {
   { id = "all" },
-  { id = "shorts", name = "YouTube Shorts",  top = 0.125, bottom = 0.20,  left = 0.055, right = 0.185 },
-  { id = "tiktok", name = "TikTok",          top = 0.115, bottom = 0.25,  left = 0.055, right = 0.13 },
-  { id = "reels",  name = "Instagram Reels", top = 0.135, bottom = 0.205, left = 0.045, right = 0.165 },
+  { id = "shorts", name = "YouTube Shorts",  short = "Shorts", top = 0.125, bottom = 0.20,  left = 0.055, right = 0.185 },
+  { id = "tiktok", name = "TikTok",          short = "TikTok", top = 0.115, bottom = 0.25,  left = 0.055, right = 0.13 },
+  { id = "reels",  name = "Instagram Reels", short = "Reels",  top = 0.135, bottom = 0.205, left = 0.045, right = 0.165 },
 }
 do -- "all" = the largest margin of every side
   local all = ns.PLATFORMS[1]
@@ -413,7 +413,7 @@ ns.Say = Say
 -- recording mode from the settings window: the window closes, so say how to end it, with the key
 -- if one is bound (GetBindingText gives the game's own name of the key in the player's language)
 -- the key bound to one of our bindings, readable ("Shift-R", "Ctrl-Mouse Button 4"), or nil.
--- GetBindingText gave raw names like "SHIFT-R" in game (1.5.7): modifiers are written here, the key
+-- GetBindingText can return raw names like "SHIFT-R": modifiers are written here, the key
 -- itself takes the game's own name where it has one (KEY_BUTTON4, KEY_SPACE, KEY_NUMPAD1, ...)
 local MODS = { SHIFT = "Shift", CTRL = "Ctrl", ALT = "Alt", META = "Cmd" }
 function ns.KeyName(binding)
@@ -437,12 +437,15 @@ function ns.KeyLine(binding)
   return key and L.tipKey:format(key) or L.tipNoKey
 end
 
+-- between two sentences: Chinese full stops carry their own space
+local SEP = (ns.lang == "zhCN" or ns.lang == "zhTW") and "" or " "
+ns.SEP = SEP
 function ns.SayRecHow()
   local key = ns.KeyName("VERTICROP_REC")
   if key then
-    Say(L.msgRecOn .. " " .. L.msgRecKey:format(key))
+    Say(L.msgRecOn .. SEP .. L.msgRecKey:format(key))
   else
-    Say(L.msgRecOn .. " " .. L.msgRecNoKey)
+    Say(L.msgRecOn .. SEP .. L.msgRecNoKey)
   end
 end
 
@@ -588,7 +591,7 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
     if not ns.db.seen then
       ns.db.seen, ns.db.news = true, NEWS
       -- the addon menu at the minimap exists on Retail and WoW Forever only
-      Say(L.msgFirst .. (_G.AddonCompartmentFrame and (" " .. L.msgMenu) or ""))
+      Say(L.msgFirst .. (_G.AddonCompartmentFrame and (SEP .. L.msgMenu) or ""))
     elseif ns.db.news ~= NEWS then
       ns.db.news = NEWS
       Say(L.msgNews)
@@ -608,7 +611,7 @@ function ns.CheckSize()
   local w, h = ns.PhysicalSize()
   if not w then return end -- old clients: no pixel size, no crop values
   if lastW and (w ~= lastW or h ~= lastH) and ns.db and ns.db.enabled then
-    Say(L.msgSize:format(w, h) .. " " .. ns.CropText():gsub("\n", " | "))
+    Say(L.msgSize:format(w, h) .. SEP .. ns.CropText():gsub("\n", " | "))
   end
   lastW, lastH = w, h
 end
