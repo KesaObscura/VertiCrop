@@ -51,8 +51,9 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
   plus `ns.RESERVE` (long captions, auto subtitles, 9 % side crop of 19.5:9 phones). It
   has a step on the right: beside the button column right margin = platform right + 5 %, above
   it (from `ns.BUTTONS_TOP` up) only the 9 % side crop; the step line lies just above the column.
-- `icon.tga` (in-game icon, `## IconTexture`) and `docs/images/logo.png` come from
-  `tools/preview.py`; TGA because every client reads it (64×64, 32-bit, uncompressed).
+- `icon.tga` (in-game icon, `## IconTexture`) and `docs/images/logo.png` come from the series'
+  icon script kept with the private notes (`VertiCrop/icon/draw_vc.py`, style of the KesaObscura
+  addon icons); TGA because every client reads it (64×64, 32-bit, uncompressed).
 - Combat text mover (`TextMover.lua`): Blizzard_CombatText anchors its self text to the bottom
   centre of WorldFrame and starts it at x 0, y 384/768 of the WorldFrame height, scrolling up
   225/768 in 1.9 s (Blizzard UI source, Gethe/wow-ui-source). Those numbers come from the
