@@ -449,7 +449,7 @@ test("tooltip texts from functions are new on every hover (crop values after a f
   ok(not table.concat(GameTooltip.lines, " "):find("34.2", 1, true), "1:1 values, not the old 9:16 ones")
 end)
 
-test("key names read like the game's menus: Shift-R, not SHIFT-R (raw names seen in game, 1.5.7)", function()
+test("key names read like the game's menus: Shift-R, not SHIFT-R", function()
   local ns = M.load()
   local key
   _G.GetBindingKey = function() return key end

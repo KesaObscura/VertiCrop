@@ -11,14 +11,14 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
 
 - **Public repository.** No `Claude-Session:` links, no `Co-Authored-By:` trailers, no e-mail
   addresses in commits, PR texts, code or docs. Commit messages describe the change only. Commits
-  under the session's default author are fine (owner, 2026-10-15).
+  under the session's default author are fine.
 - **Every user-visible text in all 9 locale tables** of `Locale.lua` (esMX uses esES).
   Platform names and slash command words stay English.
 - **Every control that can be clicked has a tooltip**; a test walks the settings window.
-- **`/vcrop selftest` grows with the addon** (owner, 2026-12-02, like FMF and LBF): every new
+- **`/vcrop selftest` grows with the addon**: every new
   setting gets a step in `SelfTest.lua` (`KEYS` and a step) or goes into `SKIP` with a reason; a
   test checks every `ns.DEFAULTS` key. New windows, boxes and texts built on demand get a step too.
-  The owner's test plan of every release runs it out of combat and in combat.
+  Every release is tested with it out of combat and in combat.
 - **Run the tests after every change:** `lua5.1 tests/run.lua` must end with `0 failed`.
 - **After every change, bump the version** (`VertiCrop.toc`, `ns.VERSION` in `Core.lua`, a new
   `**VertiCrop X.Y.Z**` block on top of `CHANGELOG.md`; a test checks they match) **and hand the
@@ -26,15 +26,16 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
   `git archive --format=zip --prefix=VertiCrop/ -o VertiCrop-<version>.zip HEAD -- . ':!tests' ':!tools' ':!docs' ':!.gitignore' ':!.pkgmeta' ':!CURSEFORGE.md' ':!CLAUDE.md' ':!.github'`
   (same contents as `.pkgmeta` packages).
 - Work on the session branch; `main` changes only through a PR the owner merges (squash).
-- Releases follow the series format in `docs/notes.md` ("Release format"): title, body with the
-  CurseForge link and "More Forever addons", templates zip with every release, changelog sections.
+- Notes (confirmed interface numbers, safe zone sources, release format, plans) are kept outside
+  this repository. This repository holds only what the addon needs: code, tests, tools, player
+  docs, license, gallery images and this file.
 
 ## Keep in sync on every user-visible change
 
 - `CHANGELOG.md`, `CURSEFORGE.md` (the CurseForge page; the owner copies it by hand),
   `README.md` (features, commands).
 - Interface numbers in `VertiCrop.toc`: when a client gets a new patch, add its number
-  (`/dump (select(4, GetBuildInfo()))` in game). Which numbers are confirmed: `docs/notes.md`.
+  (`/dump (select(4, GetBuildInfo()))` in game).
 
 ## Facts the code relies on
 
@@ -43,66 +44,66 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
   show "unknown").
 - OBS crop width and height are rounded to even numbers (encoders need even sizes).
 - Safe zones are shares of the 9:16 frame in `ns.PLATFORMS` (Core.lua), rounded from measured
-  1080×1920 layouts (sources in `docs/notes.md`). Shown only for 9:16. The right button zone
+  1080×1920 layouts. Shown only for 9:16. The right button zone
   starts `ns.BUTTONS_TOP` (0.33) below the top. The yellow safe box = the platform's red margins
-  plus `ns.RESERVE` (long captions, auto subtitles, 9 % side crop of 19.5:9 phones). Since 1.3.0
-  it has a step on the right: beside the button column right margin = platform right + 5 %, above
+  plus `ns.RESERVE` (long captions, auto subtitles, 9 % side crop of 19.5:9 phones). It
+  has a step on the right: beside the button column right margin = platform right + 5 %, above
   it (from `ns.BUTTONS_TOP` up) only the 9 % side crop; the step line lies just above the column.
 - `icon.tga` (in-game icon, `## IconTexture`) and `docs/images/logo.png` come from
   `tools/preview.py`; TGA because every client reads it (64×64, 32-bit, uncompressed).
 - Combat text mover (`TextMover.lua`): Blizzard_CombatText anchors its self text to the bottom
   centre of WorldFrame and starts it at x 0, y 384/768 of the WorldFrame height, scrolling up
-  225/768 in 1.9 s (Retail and Classic Era UI source, Gethe/wow-ui-source, 2026-10). Those
-  numbers come from the WorldFrame size but count in CombatText units (UI scale): below scale 1
-  the game's text starts under the middle of the window (confirmed in game, 1.5.1). A new
-  message's top goes to the bottom of a font string hanging from the start in `CombatTextFont`
-  (one font height lower, confirmed in game, 1.5.2), then it is set to 25 high; messages during
-  others go lower, by up to 130/768. The shift adds that height, measured on an own font string in
-  `CombatTextFont` (64, fixedSize, in the live UI source). The sample "-123" uses the game's way too: `SetFontObject(CombatTextFont)` +
-  `SetTextHeight(25)` (SetFont at 25 drew far smaller than the game's text, owner, Classic). The mover box is only an outline: a dark
-  fill hid the real text (1.5.3), one line of text high (25 + 2, label below; the stacking zone
-  as box height was too big, 1.5.4). In game a heal appeared on the line (1.5.4). **Never write a Lua field of the
-  `CombatText` frame, never `hooksecurefunc` its methods, never `SetCVar`**: on WoW Forever that
-  taints Blizzard's AddMessage and every message fails on a secret number ("tainted by
-  'VertiCrop'", 1.5.0 test build). The frame is only shifted as a whole by a looping Translation
-  animation (offset from the game's start to `ctX`/`ctY`, shares of the window) and raised with
-  `SetFrameStrata("HIGH")`. The mover box's top edge is the start point; the real
-  text follows it during the drag. The mock records every field write (`M.ctWrites`, must stay empty).
-  Target text (over enemies) is drawn by the engine and is not moved.
+  225/768 in 1.9 s (Blizzard UI source, Gethe/wow-ui-source). Those numbers come from the
+  WorldFrame size but count in CombatText units (UI scale): below scale 1 the game's text starts
+  under the middle of the window. A new message's top goes to the bottom of a font string hanging
+  from the start in `CombatTextFont` (one font height lower), then it is set to 25 high; messages
+  during others go lower, by up to 130/768. The shift adds that height, measured on an own font
+  string in `CombatTextFont` (64, fixedSize). The sample "-123" uses the game's way too:
+  `SetFontObject(CombatTextFont)` + `SetTextHeight(25)` (SetFont at 25 draws far smaller than the
+  game's text). The mover box is only an outline (a dark fill hides the real text), one line of
+  text high (25 + 2, label below). **Never write a Lua field of the `CombatText` frame, never
+  `hooksecurefunc` its methods, never `SetCVar`**: on WoW Forever that taints Blizzard's
+  AddMessage and every message fails on a secret number ("tainted by 'VertiCrop'"). The frame is
+  only shifted as a whole by a looping Translation animation (offset from the game's start to
+  `ctX`/`ctY`, shares of the window) and raised with `SetFrameStrata("HIGH")`. The mover box's top
+  edge is the start point; the real text follows it during the drag. The mock records every field
+  write (`M.ctWrites`, must stay empty). Target text (over enemies) is drawn by the engine and is
+  not moved.
 - Self-test (`SelfTest.lua`): the steps run with `ns.quiet` (no chat lines from `ns.Say`, so every
   addon chat line goes through `ns.Say`); a test cut off by /reload or logout is restored by
   `ns.SelfTestRecover`, called from Core's first PLAYER_ENTERING_WORLD after enabled/rec are set
   (one handler: the game gives no fixed order between frames); Reset ends a running test first.
 - At login `enabled` and `rec` are set off (ADDON_LOADED); after a /reload
-  (PLAYER_ENTERING_WORLD isReloadingUi) they come back (owner, 2026-10-22). Reset keeps
+  (PLAYER_ENTERING_WORLD isReloadingUi) they come back. Reset keeps
   `enabled`, `seen`, `news` and `pos`. Chat lines come after the loading screen: msgFirst on a new
   install, msgNews once per `NEWS` value for players who update. The combat text box is hidden when the settings window hides, when
   recording mode goes on and when the overlay goes off: it must never be in a recording. In
-  recording mode "Move..." is disabled and `ns.ToggleTextMover(true)` does nothing (1.5.1).
+  recording mode "Move..." is disabled and `ns.ToggleTextMover(true)` does nothing.
 - `ns.Set("rec", true)` also sets `enabled` and closes the settings window; the recording key is
   "clean frame on / everything off": it starts recording mode (also with the overlay hidden) and
-  ends it with the overlay hidden (1.5.2, streamer review: no zones at the end of a clip).
-  The settings window has one mode row (`ns.Mode()` / `ns.SetMode`: off, layout, rec) instead of two checkboxes (1.6.0, concept C of the 29 Nov UI reviews): "Layout" from recording mode keeps the overlay, "Off" ends both. Format and platform are rows of flat CheckButtons (`Seg`, own colour textures), sections have headings; all settings stay visible (584 high, was 666). The compartment click gets a button name or a table with `buttonName`.
+  ends it with the overlay hidden (no zones at the end of a clip).
+  The settings window has one mode row (`ns.Mode()` / `ns.SetMode`: off, layout, rec) instead of two checkboxes: a hidden overlay is "off" even with `rec` set, "Layout" from recording mode keeps the overlay, "Off" ends both, and a change in the window shows the layout view, never recording mode. Format and platform are rows of flat CheckButtons (`Seg`, own colour textures), sections have headings; all settings stay visible (584 high). The compartment click gets a button name or a table with `buttonName`.
 - Never close Blizzard's SettingsPanel / InterfaceOptionsFrame from addon code (tainted settings
   callbacks); our window is FULLSCREEN_DIALOG above it. Closing that panel goes back to the game
   menu and hides every UISpecialFrames entry, so the window is in UISpecialFrames (Esc closes it)
-  only when it was opened while the game's options were not shown (owner found it on Classic).
-- Key bindings stay in `category="ADDONS"`: an own category was built for 1.6.0 and taken out again (a Blizzard forum thread, "Bindings.xml - taint and other issues", reports that any other category taints; not readable from the session, not checked in game). Only with a separate test build, never together with other changes.
+  only when it was opened while the game's options were not shown.
+- Key bindings stay in `category="ADDONS"`: an own category is reported to taint. Try one only in a
+  separate test build, never together with other changes.
 - The addon compartment (minimap addon menu) exists only on Mainline (Retail, Forever), not on
-  the Classic clients (UI source, 2026-11): `msgMenu` is added to msgFirst only with
+  the Classic clients: `msgMenu` is added to msgFirst only with
   `AddonCompartmentFrame`.
 - The combat text shift is applied again on PLAYER_ENTERING_WORLD, size/scale events and when an
   own watcher frame on UIParent shows (Alt+Z, cinematics may stop animations of hidden frames).
 - OBS crop text shows top/bottom only when they are not 0 (`L.cropTB`, a third line).
 - With `GetPhysicalScreenSize` the frame is built from the `ns.CropPixels` numbers (pixel-exact
   with the OBS crop; the exact 9:16 width is 607.5 px on 1080p). Dead zones have a solid inner
-  edge snapped to pixels, box and grid lines a 1 px shadow (BORDER sublevel 7; the grid one only 25 %, a stronger one made the
-  faint grid read as black lines, 1.5.9). Grid lines and the cross are snapped to pixels too. Overlay labels
+  edge snapped to pixels, box and grid lines a 1 px shadow (BORDER sublevel 7; the grid one only 25 %, a stronger one makes the
+  faint grid read as black lines). Grid lines and the cross are snapped to pixels too. Overlay labels
   sit on a child frame scaled 1.25: their offsets are divided by `LABEL_SCALE`.
 - Words: Russian and French name the safe box "область" / "zone sûre"; "рамка" / "cadre" /
   "Rahmen" / "moldura" is the crop frame only; the combat text box is "окошко" / "Feld" / "boîte"
   / "janela" / "示例窗口" or has no noun ("Combat text starts here").
-- Texts use only characters the game fonts draw: no "→" (a box in the Latin font, 1.5.3), menu
+- Texts use only characters the game fonts draw: no "→" (a box in the Latin font), menu
   paths with ">"; a test checks Locale.lua.
 - `docs/templates/*.png` (editor templates) come from `tools/templates.py`, which reads the
   geometry from `ns.Layout` through `tools/templates.lua`: rerun it when zones or the box change.

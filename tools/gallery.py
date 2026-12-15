@@ -1,8 +1,7 @@
-# CurseForge gallery images (1280x720) and the GitHub social preview (1280x640) from the
-# owner's in-game screenshots (1920x1080, English client).
+# CurseForge gallery images (1280x720) and the GitHub social preview (1280x640) from in-game
+# screenshots (1920x1080, English client; not in the repository).
 # Usage: python3 tools/gallery.py <work dir>   -> <work dir>/out/*.png
-# The work dir holds src/<name>.webp (names below). Source screenshots never go into the repo:
-# they show chat and other players. The chat box is blurred here, as streamers do.
+# The work dir holds src/<name>.webp (names below). The chat box is blurred.
 # Needs Pillow. Not part of the addon zip.
 import os
 import sys

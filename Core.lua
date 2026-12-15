@@ -413,7 +413,7 @@ ns.Say = Say
 -- recording mode from the settings window: the window closes, so say how to end it, with the key
 -- if one is bound (GetBindingText gives the game's own name of the key in the player's language)
 -- the key bound to one of our bindings, readable ("Shift-R", "Ctrl-Mouse Button 4"), or nil.
--- GetBindingText gave raw names like "SHIFT-R" in game (1.5.7): modifiers are written here, the key
+-- GetBindingText can return raw names like "SHIFT-R": modifiers are written here, the key
 -- itself takes the game's own name where it has one (KEY_BUTTON4, KEY_SPACE, KEY_NUMPAD1, ...)
 local MODS = { SHIFT = "Shift", CTRL = "Ctrl", ALT = "Alt", META = "Cmd" }
 function ns.KeyName(binding)
