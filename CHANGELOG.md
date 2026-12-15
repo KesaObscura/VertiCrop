@@ -1,6 +1,8 @@
 # Changelog
 
-**VertiCrop 1.6.1**
+**VertiCrop 1.6.2**
+
+New icon in the addon list and the addon menu: the 9:16 frame cut out of the wide game screen.
 
 New settings window:
 - One row instead of two checkboxes: **Off / Layout / Recording**. Layout shows the frame with the zones, Recording the clean frame for your clip. The keys you bound stand under their buttons
