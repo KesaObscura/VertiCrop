@@ -18,8 +18,8 @@ Classic Era, TBC Anniversary and Mists of Pandaria Classic; on Retail, tell us h
 you.
 
 *Also from the author, for WoW Forever players: [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever)
-(never waste a mana potion) and [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever)
-(time to die).*
+(never waste a mana potion), [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever)
+(time to die) and [Mooncloth Forever](https://www.curseforge.com/wow/addons/mooncloth-forever) (Mooncloth cooldown reminder for your tailors).*
 
 ![Lay out your UI for 9:16 in game and see what the phone will show](docs/gallery/01_hero.png)
 

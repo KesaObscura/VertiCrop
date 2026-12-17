@@ -10,7 +10,7 @@ One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Ca
 
 *Features asked for in the comments get built. Tell us what you need: comment here or open an issue on [GitHub](https://github.com/KesaObscura/VertiCrop/issues).*
 
-*Also from the author, for WoW Forever players: [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever) (never waste a mana potion) and [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever) (time to die).*
+*Also from the author, for WoW Forever players: [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever) (never waste a mana potion), [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever) (time to die) and [Mooncloth Forever](https://www.curseforge.com/wow/addons/mooncloth-forever) (Mooncloth cooldown reminder for your tailors).*
 
 ## Features: 9:16 crop frame, Shorts / TikTok / Reels safe zones, OBS crop values
 

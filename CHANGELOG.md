@@ -1,6 +1,6 @@
 # Changelog
 
-**VertiCrop 1.6.4**
+**VertiCrop 1.6.5**
 
 - Ready for the WoW Forever PTR (1.60.2): no "Out of date" there
 - The name in the AddOns list and in the addon menu at the minimap is green, like the icon; the "VertiCrop:" in the chat lines too

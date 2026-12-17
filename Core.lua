@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "1.6.4"
+ns.VERSION = "1.6.5"
 local PREFIX = "|cff5be37dVertiCrop|r: " -- the green of the icon and of the TOC title
 local floor, max, min = math.floor, math.max, math.min
 
