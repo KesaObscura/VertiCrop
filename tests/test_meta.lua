@@ -14,11 +14,20 @@ test("TOC: Forever and the other game versions, notes in every language", functi
   local versions = {}
   for v in tocField("Interface"):gmatch("%d+") do versions[v] = true end
   ok(versions["16001"], "WoW Forever")
+  ok(versions["16002"], "WoW Forever PTR 1.60.2")
   ok(versions["11509"] and versions["50504"], "Classic Era and Mists Classic")
   for _, loc in ipairs({ "deDE", "esES", "esMX", "frFR", "ruRU", "koKR", "ptBR", "zhCN", "zhTW" }) do
     ok(tocField("Notes-" .. loc), "Notes-" .. loc)
   end
   ok(#M.tocFiles() == 5)
+end)
+
+test("TOC title: green like the icon and the chat prefix, the plain name inside", function()
+  local title = tocField("Title")
+  eq(title, "|cff5be37dVertiCrop|r")
+  eq((title:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")), "VertiCrop", "sorts as VertiCrop")
+  ok(M.read("Core.lua"):find('PREFIX = "|cff5be37dVertiCrop|r: "', 1, true), "chat prefix in the same green")
+  ok(not M.read("VertiCrop.toc"):find("## Title%-"), "no localized titles to colour")
 end)
 
 test("own icon: TOC points to icon.tga, 64x64 uncompressed 32-bit", function()

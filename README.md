@@ -198,7 +198,7 @@ with the same `%d` placeholders; `tests/run.lua` checks that.
 
 ## More Forever addons
 
-From the author, for WoW Forever only (client 1.60.1):
+From the author, for WoW Forever only (client 1.60.1, PTR 1.60.2):
 
 - [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever) — time to die
   (TTD) for WoW Forever: about how many seconds your target, your focus and every enemy have left,
