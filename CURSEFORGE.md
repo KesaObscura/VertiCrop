@@ -80,7 +80,7 @@ The safe zones are rounded from measured 1080×1920 layouts of YouTube Shorts, T
 
 ## Tested so far
 
-- **WoW Forever 1.60.1 and PTR 1.60.2:** on 1.6.6: not marked out of date, the name in the AddOns list, the addon menu at the minimap with its tooltip, the chat lines, the settings window and Options > AddOns, `/vcrop selftest` in and out of combat. At the launch, on 1.5.2: combat text mover in combat, after Alt+Z and loading screens, the recording key, Reset.
+- **WoW Forever 1.60.1 and PTR 1.60.2:** on 1.6.6: not marked out of date, the name in the AddOns list, the addon menu at the minimap with its tooltip, the chat line of `/vcrop`, the settings window and Options > AddOns, `/vcrop selftest` in and out of combat. At the launch (1.60.1), on 1.5.2: combat text mover in combat, after Alt+Z and loading screens, the recording key, Reset.
 - **Classic Era 1.15.9, TBC Anniversary 2.5.6, Mists of Pandaria Classic 5.5.4:** loads, settings, dead zones, safe box, recording mode, icon.
 - **OBS crop** checked to the pixel on a 1920×1080 recording.
 - **Not confirmed in game yet:** Retail (Midnight, also the 12.1.7 PTR), Wrath and Cataclysm Classic. Playing one? Tell us in the comments.
