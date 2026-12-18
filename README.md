@@ -18,8 +18,8 @@ Classic Era, TBC Anniversary and Mists of Pandaria Classic; on Retail, tell us h
 you.
 
 *Also from the author, for WoW Forever players: [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever)
-(never waste a mana potion) and [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever)
-(time to die).*
+(never waste a mana potion), [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever)
+(time to die) and [Mooncloth Forever](https://www.curseforge.com/wow/addons/mooncloth-forever) (Mooncloth cooldown reminder for your tailors).*
 
 ![Lay out your UI for 9:16 in game and see what the phone will show](docs/gallery/01_hero.png)
 
@@ -198,7 +198,7 @@ with the same `%d` placeholders; `tests/run.lua` checks that.
 
 ## More Forever addons
 
-From the author, for WoW Forever only (client 1.60.1):
+From the author, for WoW Forever only (client 1.60.1, PTR 1.60.2):
 
 - [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever) — time to die
   (TTD) for WoW Forever: about how many seconds your target, your focus and every enemy have left,
@@ -206,6 +206,9 @@ From the author, for WoW Forever only (client 1.60.1):
 - [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever) — never waste a
   mana potion in WoW Forever: the right potion, rune, mana gem or mana spell lights up when it fits
   your missing mana.
+- [Mooncloth Forever](https://www.curseforge.com/wow/addons/mooncloth-forever) — never miss a
+  Mooncloth cooldown in WoW Forever: whichever character you play, an icon with the tailor's name
+  shows up when one of your tailors can make Mooncloth again.
 
 ## License
 

@@ -14,11 +14,27 @@ test("TOC: Forever and the other game versions, notes in every language", functi
   local versions = {}
   for v in tocField("Interface"):gmatch("%d+") do versions[v] = true end
   ok(versions["16001"], "WoW Forever")
+  ok(versions["16002"], "WoW Forever PTR 1.60.2")
   ok(versions["11509"] and versions["50504"], "Classic Era and Mists Classic")
   for _, loc in ipairs({ "deDE", "esES", "esMX", "frFR", "ruRU", "koKR", "ptBR", "zhCN", "zhTW" }) do
     ok(tocField("Notes-" .. loc), "Notes-" .. loc)
   end
   ok(#M.tocFiles() == 5)
+end)
+
+test("TOC title: green like the icon and the chat prefix, the plain name inside", function()
+  local title = tocField("Title")
+  eq(title, "|cff5be37dVertiCrop|r")
+  eq((title:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")), "VertiCrop", "sorts as VertiCrop")
+  ok(M.read("Core.lua"):find('ns.NAME = "|cff5be37dVertiCrop|r"', 1, true), "ns.NAME in the same green")
+  ok(M.read("Core.lua"):find('PREFIX = ns.NAME .. ": "', 1, true), "chat prefix uses ns.NAME")
+  for line in M.read("Core.lua"):gmatch("[^\n]+") do
+    ok(not line:find('SetText%("VertiCrop'), "Core.lua: plain gold name: " .. line)
+  end
+  local opt = M.read("Options.lua") -- headings stay gold, like Blizzard's and Full Mana Forever's
+  ok(opt:find('Text(win, "GameFontNormalLarge", "VertiCrop |cff8a93a6"', 1, true), "window title gold")
+  ok(opt:find('Text(panel, "GameFontNormalLarge", "VertiCrop")', 1, true), "AddOns panel heading gold")
+  ok(not M.read("VertiCrop.toc"):find("## Title%-"), "no localized titles to colour")
 end)
 
 test("own icon: TOC points to icon.tga, 64x64 uncompressed 32-bit", function()
