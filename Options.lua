@@ -250,7 +250,7 @@ local function Build()
     t:SetPoint(e[1]); t:SetPoint(e[2]); t:SetWidth(1)
   end
 
-  local title = Text(win, "GameFontNormalLarge", "VertiCrop |cff8a93a6" .. ns.VERSION .. "|r")
+  local title = Text(win, "GameFontNormalLarge", ns.NAME .. " |cff8a93a6" .. ns.VERSION .. "|r")
   title:SetPoint("TOPLEFT", LEFT, -12)
   local sub = Text(win, "GameFontHighlightSmall", L.subtitle)
   sub:SetPoint("TOPLEFT", LEFT, -34)
@@ -486,7 +486,7 @@ end
 function ns.InitOptions()
   local panel = CreateFrame("Frame")
   panel.name = "VertiCrop"
-  local t = Text(panel, "GameFontNormalLarge", "VertiCrop")
+  local t = Text(panel, "GameFontNormalLarge", ns.NAME)
   t:SetPoint("TOPLEFT", 16, -16)
   local s = Text(panel, "GameFontHighlightSmall", L.subtitle)
   s:SetPoint("TOPLEFT", 16, -40)

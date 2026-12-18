@@ -1,8 +1,9 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "1.6.5"
-local PREFIX = "|cff5be37dVertiCrop|r: " -- the green of the icon and of the TOC title
+ns.VERSION = "1.6.6"
+ns.NAME = "|cff5be37dVertiCrop|r" -- the green of the icon and of the TOC title
+local PREFIX = ns.NAME .. ": "
 local floor, max, min = math.floor, math.max, math.min
 
 ------------------------------------------------------------------------
@@ -490,7 +491,7 @@ end
 
 function VertiCrop_OnCompartmentEnter(_, button)
   GameTooltip:SetOwner(button or UIParent, "ANCHOR_LEFT")
-  GameTooltip:SetText("VertiCrop |cff8a93a6" .. ns.VERSION .. "|r", 1, 0.82, 0)
+  GameTooltip:SetText(ns.NAME .. " |cff8a93a6" .. ns.VERSION .. "|r")
   local text, r, g, b = State(ns.db and ns.db.enabled)
   GameTooltip:AddDoubleLine(L.optEnabled, text, 1, 1, 1, r, g, b)
   text, r, g, b = State(ns.db and ns.db.rec)

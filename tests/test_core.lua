@@ -298,6 +298,7 @@ test("addon menu at the minimap: tooltip with state, left click settings, right 
   GameTooltip.lines = nil
   VertiCrop_OnCompartmentEnter("VertiCrop", UIParent)
   local l = GameTooltip.lines
+  eq(GameTooltip.text, ns.NAME .. " |cff8a93a6" .. ns.VERSION .. "|r") -- green name, like the TOC title
   eq(l[1], ns.L.optEnabled .. "|" .. ns.L.stateOff)
   eq(l[3], ns.L.clickLeft .. "|" .. ns.L.doOptions)
   eq(l[4], ns.L.clickRight .. "|" .. ns.L.doToggle)
