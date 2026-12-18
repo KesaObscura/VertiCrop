@@ -28,11 +28,12 @@ test("TOC title: green like the icon and the chat prefix, the plain name inside"
   eq((title:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")), "VertiCrop", "sorts as VertiCrop")
   ok(M.read("Core.lua"):find('ns.NAME = "|cff5be37dVertiCrop|r"', 1, true), "ns.NAME in the same green")
   ok(M.read("Core.lua"):find('PREFIX = ns.NAME .. ": "', 1, true), "chat prefix uses ns.NAME")
-  for _, f in ipairs({ "Core.lua", "Options.lua" }) do
-    for line in M.read(f):gmatch("[^\n]+") do
-      ok(not line:find('Text%([^)]*"VertiCrop ') and not line:find('SetText%("VertiCrop'), f .. ": plain gold name: " .. line)
-    end
+  for line in M.read("Core.lua"):gmatch("[^\n]+") do
+    ok(not line:find('SetText%("VertiCrop'), "Core.lua: plain gold name: " .. line)
   end
+  local opt = M.read("Options.lua") -- headings stay gold, like Blizzard's and Full Mana Forever's
+  ok(opt:find('Text(win, "GameFontNormalLarge", "VertiCrop |cff8a93a6"', 1, true), "window title gold")
+  ok(opt:find('Text(panel, "GameFontNormalLarge", "VertiCrop")', 1, true), "AddOns panel heading gold")
   ok(not M.read("VertiCrop.toc"):find("## Title%-"), "no localized titles to colour")
 end)
 

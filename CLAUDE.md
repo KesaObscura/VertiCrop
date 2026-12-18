@@ -55,8 +55,8 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
   icon script kept with the private notes (`VertiCrop/icon/draw_vc.py`, style of the KesaObscura
   addon icons); TGA because every client reads it (64×64, 32-bit, uncompressed).
 - The TOC title is `|cff5be37dVertiCrop|r`, the green of the icon; `ns.NAME` in Core.lua holds the same
-  green name for the chat prefix, the compartment tooltip, the settings window title and the
-  AddOns panel heading (not #4fa3ff, that is Full Mana Forever's). The list still sorts it
+  green name for the chat prefix and the compartment tooltip; the settings window title and the
+  AddOns panel heading stay gold like Blizzard's headings (and Full Mana Forever's) (not #4fa3ff, that is Full Mana Forever's). The list still sorts it
   as VertiCrop; the settings category name is set in code and stays white. WoW Forever has two
   interface numbers in the TOC: 16001 (live) and 16002 (PTR 1.60.2).
 - Combat text mover (`TextMover.lua`): Blizzard_CombatText anchors its self text to the bottom
