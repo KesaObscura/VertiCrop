@@ -9,6 +9,7 @@
 - The warning about soft clips at low resolutions now also comes with the recording key, `/vcrop rec` and `/vcrop tiktok`, not only with `/vcrop`
 - `/vcrop reset` in recording mode keeps recording mode: no zones pop up in a running clip; the Reset button in the window shows the layout view, so you see the reset
 - The percentages for video editors round inward: on ultrawide screens the crop no longer takes in the frame border
+- Retail 12.2.0 added to the supported game versions
 - Players who never move the combat text: VertiCrop no longer adds anything to the game's combat text frame
 - OBS help (README and CurseForge page): enter the crop values in OBS as they are, also on a 1080×1920 canvas; the old advice to scale them was wrong
 
