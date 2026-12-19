@@ -599,15 +599,19 @@ test("the Reset button shown from Off gives the low-resolution warning on the cl
 end)
 
 test("the Reset button during a self-test uses the player's mode, not the test step's", function()
-  local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
-  ns.SelfTest()
-  local t = ns.selfTestTimer
-  for _ = 1, 4 do if ns.Mode() == "layout" then break end t.scripts.OnUpdate(t, 0.5) end
-  eq(ns.Mode(), "layout", "a test step shows the layout")
-  ns.ToggleOptions(true)
-  local reset
-  for _, b in ipairs(controls("Button")) do if b.text == ns.L.btnReset then reset = b end end
-  reset.scripts.OnClick(reset); reset.scripts.OnClick(reset)
-  ok(not ns.SelfTestRunning(), "test ended")
-  eq(ns.Mode(), "layout", "the player was off: the Reset shows the layout view")
+  for _, start in ipairs({ "off", "rec", "layout" }) do
+    local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
+    if start ~= "off" then ns.SetMode(start) end
+    eq(ns.Mode(), start, start .. ": player's mode before the test")
+    ns.SelfTest()
+    local t = ns.selfTestTimer
+    for _ = 1, 4 do if ns.Mode() == "layout" then break end t.scripts.OnUpdate(t, 0.5) end
+    eq(ns.Mode(), "layout", start .. ": a test step shows the layout")
+    ns.ToggleOptions(true)
+    local reset
+    for _, b in ipairs(controls("Button")) do if b.text == ns.L.btnReset then reset = b end end
+    reset.scripts.OnClick(reset); reset.scripts.OnClick(reset)
+    ok(not ns.SelfTestRunning(), start .. ": test ended")
+    eq(ns.Mode(), "layout", start .. ": the Reset shows the layout view")
+  end
 end)
