@@ -10,6 +10,15 @@
   - one broken thing gives one line (with the number of steps), not dozens;
   - an error while your settings come back, and an action the game blocked, are reported now;
   - it also checks the chat line after a size change, the tooltip of the combat text box and the addon menu at the minimap
+- Texts:
+  - the editor line says what the scale is relative to (the original size) and that filling a project of the posted size gives the same picture;
+  - the format tooltip no longer promises the full screen height: 16:9 on a 16:10 screen uses the full width;
+  - German, Spanish, French, Russian and Portuguese show decimal commas in the crop values (the copy line keeps points for other programs); one percent style per language;
+  - Options > AddOns lists one command per line and your bound keys;
+  - the overlay key bringing back recording mode says how to end it, with your key;
+  - smaller fixes in Russian (step counts), German, Portuguese, Korean and Spanish
+- The settings window that failed to build on some client shows its error again at the next click instead of doing nothing
+- Bug report form on GitHub: a field for the `/vcrop selftest` lines
 - Less work in the background: a size or UI scale change (or dragging the game window border) redraws the overlay once, the hidden settings window is no longer refreshed, the darkening slider redraws only when the value changes
 
 **VertiCrop 1.6.7**

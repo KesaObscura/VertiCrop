@@ -619,3 +619,66 @@ test("the Reset button during a self-test uses the player's mode, not the test s
     ok(ns.OptionsShown(), start .. ": the window the player clicked in stays open")
   end
 end)
+
+test("a window that failed to build is built again at the next click: the error shows again, then it opens", function()
+  local ns = M.load()
+  local orig = CreateFrame
+  CreateFrame = function(kind, ...) if kind == "Slider" then error("simulated") end return orig(kind, ...) end
+  ok(not pcall(ns.ToggleOptions, true), "first click: the error")
+  ok(not pcall(ns.ToggleOptions, true), "second click: the error again, not a silent dead button")
+  CreateFrame = orig
+  ok(pcall(ns.ToggleOptions, true), "fixed: opens")
+  ok(VertiCropOptions:IsShown(), "the new window is shown")
+end)
+
+test("the AddOns page: one command a line, then the bound keys, read again on every show", function()
+  M.load({ settings = true })
+  local panel = M.categories[1].panel
+  local fs
+  for _, c in ipairs(panel.children) do
+    if c.kind == "FontString" and c.text and c.text:find("/vcrop rec", 1, true) then fs = c end
+  end
+  ok(fs, "the help text is on the page")
+  local L = M.ns.L
+  ok(not fs.text:find(";", 1, true), "no run-on line: " .. fs.text)
+  ok(fs.text:find("\n/vcrop rec", 1, true), "a command starts a line")
+  ok(fs.text:find(L.keyRow:format(L.bindRec, L.keyNone), 1, true), "no key yet")
+  ok(fs.text:find(L.tipNoKey, 1, true), "where to bind one")
+  _G.GetBindingKey = function(cmd) return cmd == "VERTICROP_REC" and "SHIFT-F9" or nil end
+  panel.scripts.OnShow(panel)
+  ok(fs.text:find(L.keyRow:format(L.bindRec, "Shift-F9"), 1, true), "the key bound later: " .. fs.text)
+  _G.GetBindingKey = function() return "SHIFT-F9" end
+  panel.scripts.OnShow(panel)
+  ok(not fs.text:find(L.tipNoKey, 1, true), "all three bound: no binding hint")
+  _G.GetBindingKey = nil
+  for _, lang in ipairs({ "frFR", "zhCN", "zhTW", "koKR" }) do
+    M.load({ settings = true, locale = lang })
+    local text = M.ns.PanelText()
+    ok(not text:find(";", 1, true) and not text:find("\239\188\155", 1, true), lang .. ": one command a line")
+  end
+end)
+
+test("the overlay key bringing back recording mode says how to end it, with the key", function()
+  local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
+  _G.GetBindingKey = function(cmd) return cmd == "VERTICROP_REC" and "SHIFT-F9" or nil end
+  VertiCrop_ToggleRec()
+  VertiCrop_Toggle() -- overlay hidden, recording mode still set
+  VertiCrop_Toggle() -- back: the clean recording frame
+  eq(ns.Mode(), "rec")
+  local last = M.printed[#M.printed]
+  ok(last:find(ns.L.msgRecKey:format("Shift-F9"), 1, true), "the key: " .. last)
+  _G.GetBindingKey = nil
+end)
+
+test("shown values take the decimal comma in de/es/fr/ru/pt; the copy line keeps points", function()
+  for lang, comma in pairs({ enUS = false, deDE = true, esES = true, frFR = true, ruRU = true, ptBR = true,
+    koKR = false, zhCN = false }) do
+    local ns = M.load({ phys = { 1366, 768 }, locale = lang })
+    local editor, soft = ns.CropEditorText()
+    local plain, softPlain = ns.CropEditorText(true)
+    ok(soft and softPlain, lang .. ": a soft line on 1366x768")
+    eq(editor:find("%d,%d") ~= nil, comma, lang .. " shown: " .. editor)
+    eq(soft:find("%d,%d") ~= nil, comma, lang .. " soft: " .. soft)
+    ok(not plain:find("%d,%d") and plain:find("%d%.%d"), lang .. " copy: points " .. plain)
+  end
+end)

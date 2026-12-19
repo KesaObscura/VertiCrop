@@ -396,7 +396,7 @@ local function Build()
   copy.box = edit
   Tip(copy, L.copyHint)
   local function CopyText()
-    local editor = ns.CropEditorText()
+    local editor = ns.CropEditorText(true) -- decimal points: the values go into other programs
     return (ns.CropText():gsub("\n", " | ")) .. (editor and (" | " .. editor) or "")
   end
   function ns.RefreshCopy()
@@ -492,8 +492,9 @@ function ns.OptionsShown() return win and win:IsShown() or false end
 
 -- show = true opens, false closes, nil toggles
 function ns.ToggleOptions(show)
-  if not win then Build() end
-  -- a build that failed on some client gave one error at the click; it must not break the overlay
+  -- a build that failed on some client gives its error at every click (built again, not a
+  -- silent dead button); it must not break the overlay
+  if not built then Build() end
   if not built then return end
   if show == nil then show = not win:IsShown() end
   -- Show runs OnShow, which refreshes; an open window is refreshed again on purpose
@@ -507,6 +508,26 @@ end
 ------------------------------------------------------------------------
 -- entry in the game's AddOns options (Settings on new clients, Interface Options on old ones)
 ------------------------------------------------------------------------
+local BINDS = { { "VERTICROP_TOGGLE", "bindToggle" }, { "VERTICROP_REC", "bindRec" },
+  { "VERTICROP_OPTIONS", "bindOptions" } }
+function ns.PanelText()
+  local lines = {}
+  -- the commands are joined with ";" (Chinese: the full-width one)
+  for part in (L.help:gsub("\239\188\155", ";") .. ";"):gmatch("%s*(.-)%s*;") do
+    part = part:gsub("%.$", ""):gsub("\227\128\130$", "") -- the closing full stop of the list
+    if part ~= "" then lines[#lines + 1] = part end
+  end
+  lines[#lines + 1] = ""
+  local missing
+  for _, b in ipairs(BINDS) do
+    local key = ns.KeyName(b[1])
+    missing = missing or not key
+    lines[#lines + 1] = L.keyRow:format(L[b[2]], key or L.keyNone)
+  end
+  if missing then lines[#lines + 1] = L.tipNoKey end
+  return table.concat(lines, "\n")
+end
+
 function ns.InitOptions()
   local panel = CreateFrame("Frame")
   panel.name = "VertiCrop"
@@ -515,13 +536,16 @@ function ns.InitOptions()
   local s = Text(panel, "GameFontHighlightSmall", L.subtitle)
   s:SetPoint("TOPLEFT", 16, -40)
   local b = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-  b:SetSize(240, 26)
+  b:SetSize(280, 26) -- 36 letters (budget test): the French and Portuguese texts are 32
   b:SetPoint("TOPLEFT", 16, -64)
   b:SetText(L.btnOpen)
   Tip(b, L.btnOpen, L.tipOpen)
-  local h = Text(panel, "GameFontHighlightSmall", L.help)
+  -- one command a line, then the bound keys (read on every show: they can change any time)
+  local h = Text(panel, "GameFontHighlightSmall", ns.PanelText())
   h:SetPoint("TOPLEFT", 16, -100)
   h:SetWidth(560)
+  h:SetJustifyH("LEFT")
+  panel:SetScript("OnShow", function() h:SetText(ns.PanelText()) end)
   -- Blizzard's panel stays open: closing it from addon code runs its settings callbacks tainted
   -- (on WoW Forever that can break the game's combat text); our window is drawn above it
   b:SetScript("OnClick", function() ns.ToggleOptions(true) end)

@@ -15,7 +15,7 @@ One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Ca
 ## Features: 9:16 crop frame, Shorts / TikTok / Reels safe zones, OBS crop values
 
 - **9:16 crop frame** in the middle of your screen, full screen height. Also **4:5** (Instagram feed), **1:1** (square) and **16:9** for ultrawide screens (21:9, 32:9): the part a normal YouTube video keeps.
-- **Darkened outside the frame** (0–100 %): you see at a glance what stays in your video.
+- **Darkened outside the frame** (0–100%): you see at a glance what stays in your video.
 - **Dead zones** (red) — the safe-zone margins of **YouTube Shorts**, **TikTok**, **Instagram Reels**, or **All** — the largest margin of every side, safe for posting the same clip everywhere.
 - **Safe box** (yellow): keep what matters inside it and it stays visible even with long captions, automatic subtitles and on tall phones (19.5:9, 20:9) that cut the sides of a 9:16 video. Above the side buttons it steps out to the right, so the top right corner is usable (for example for the target frame).
 - **Grid**: rule-of-thirds lines and a center cross to place your character.
@@ -87,12 +87,12 @@ The safe zones are rounded from measured 1080×1920 layouts of YouTube Shorts, T
 
 ## FAQ
 
-- **Does the frame end up in my video?** Not inside the crop: in recording mode everything VertiCrop draws sits outside the frame. Keeping the full 16:9 recording too, or streaming it? Switch the overlay off with `/vcrop` (at 0 % darkening the thin border still shows).
+- **Does the frame end up in my video?** Not inside the crop: in recording mode everything VertiCrop draws sits outside the frame. Keeping the full 16:9 recording too, or streaming it? Switch the overlay off with `/vcrop` (at 0% darkening the thin border still shows).
 - **How do I set up my WoW UI for TikTok, YouTube Shorts or Reels?** Show the overlay with `/vcrop` and pick the app with `/vcrop tiktok` (or `shorts`, `reels`, `all`). Red marks what the app covers, the yellow safe box what stays visible. Move your unit frames, cast bar and action bars into the yellow box with Edit Mode (Retail, WoW Forever) or your UI addon (Classic), then press the recording key.
 - **Does it move or hide my UI?** No. It only draws on top (it moves only the game's combat text, if you tick *Move combat text*).
 - **Which game versions?** Retail, Classic Era, TBC Anniversary, Wrath and Cataclysm Classic, Mists of Pandaria Classic and WoW Forever, from one download (see *Tested so far*).
 - **How do I record WoW for TikTok or YouTube Shorts?** Lay out your UI with VertiCrop's 9:16 frame and safe zones, press the recording key, record the full screen (OBS Game Capture), then crop it with the values from `/vcrop px` and scale it to 1080×1920.
-- **What are the OBS crop values for 9:16 on a 1920×1080 screen?** 608×1080: crop 656 px left and 656 px right (34.2 % each), then scale ×1.78. `/vcrop px` gives the numbers for your own resolution and format.
+- **What are the OBS crop values for 9:16 on a 1920×1080 screen?** 608×1080: crop 656 px left and 656 px right (34.2% each), then scale ×1.78 of the original size, or let your editor fill a 1080×1920 project (the crop is centred). `/vcrop px` gives the numbers for your own resolution and format.
 - **Does VertiCrop record or control OBS?** No. It only draws on the game screen and tells you the crop values; you record and crop in OBS or your editor. It also cannot know whether you are recording: the recording key only switches the overlay.
 - **Does it work with ElvUI, Bartender or my unit frames?** Yes: VertiCrop never moves your frames, it only draws on top, so you move them with your UI addon as usual.
 

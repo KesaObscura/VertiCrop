@@ -125,7 +125,12 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
   sit on a child frame scaled 1.25: their offsets are divided by `LABEL_SCALE`.
 - Words: Russian and French name the safe box "область" / "zone sûre"; "рамка" / "cadre" /
   "Rahmen" / "moldura" is the crop frame only; the combat text box is "окошко" / "Feld" / "boîte"
-  / "janela" / "示例窗口" or has no noun ("Combat text starts here").
+  / "janela" / "示例窗口" or has no noun ("Combat text starts here"); the copy box is "поле" /
+  "Eingabefeld" / "case" / "campo de texto" (never the safe box's or the combat text box's noun).
+- Shown numbers (crop tooltip, `/vcrop px`, the soft-clip line) take the decimal comma in de/es/fr/
+  ru/pt (`Shown` in Core); the copy line keeps points (`ns.CropEditorText(true)`): it is pasted
+  into other programs. Percent: a space before % in de/es/fr/ru ("34,2 %"), none in en/ko/pt/zh
+  ("34.2%"); a test keeps optAlpha, cropPct and tipAlpha in one style a language.
 - Texts use only characters the game fonts draw: no "→" (a box in the Latin font), menu
   paths with ">"; a test checks Locale.lua.
 - `docs/templates/*.png` (editor templates) come from `tools/templates.py`, which reads the

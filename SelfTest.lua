@@ -109,10 +109,11 @@ do
         ns.CropEditorText()
       end
     end)
-    add("key names", function()
+    add("key names and the AddOns page text", function()
       ns.KeyLine("VERTICROP_TOGGLE")
       ns.KeyLine("VERTICROP_REC")
       ns.KeyLine("VERTICROP_OPTIONS")
+      ns.PanelText()
     end)
     add("window size check and its chat line", function(db)
       on(db)

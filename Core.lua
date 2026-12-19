@@ -221,7 +221,14 @@ local function Pct(v, total)
   return math.ceil(v / total * 1000 - 1e-6) / 10 + 0 -- + 0: no "-0.0" for a 0 px margin
 end
 ns.Pct = Pct
-function ns.CropEditorText()
+-- shown numbers take the decimal comma where the language writes one (tipBox already says
+-- "19,5:9" there); the copy line keeps points (plain = true): it is pasted into other programs
+local COMMA = { deDE = true, esES = true, frFR = true, ruRU = true, ptBR = true }
+local function Shown(text, plain)
+  if plain or not COMMA[ns.lang] or not text then return text end
+  return (text:gsub("(%d)%.(%d)", "%1,%2"))
+end
+function ns.CropEditorText(plain)
   local physW, physH = ns.PhysicalSize()
   local w, h, left, right, top, bottom = ns.CropPixels(ns.db, physW, physH)
   if not w then return nil end
@@ -230,8 +237,8 @@ function ns.CropEditorText()
   if top + bottom > 0 then parts[#parts + 1] = L.cropPctTB:format(Pct(top, physH), Pct(bottom, physH)) end
   if #parts == 0 then parts[1] = L.cropPctLR:format(0, 0) end
   local stretch, ow, oh = ns.CropStretch(ns.db, physW, physH)
-  local text = L.cropEditor:format(table.concat(parts, "; "), stretch, ow, oh)
-  if stretch >= SOFT then return text, L.cropSoft:format(stretch) end
+  local text = Shown(L.cropEditor:format(table.concat(parts, "; "), stretch, ow, oh), plain)
+  if stretch >= SOFT then return text, Shown(L.cropSoft:format(stretch), plain) end
   return text
 end
 
@@ -491,8 +498,9 @@ end
 function VertiCrop_Toggle()
   ns.PlayerAction()
   ns.Set("enabled", not ns.db.enabled)
-  -- with recording mode still set the overlay comes back as the clean recording frame
-  Say(ns.Mode() == "rec" and L.msgRecOn or ns.db.enabled and L.msgOn or L.msgOff)
+  -- with recording mode still set the overlay comes back as the clean recording frame: say how
+  -- to end it, as the recording key and the window do
+  if ns.Mode() == "rec" then ns.SayRecHow() else Say(ns.db.enabled and L.msgOn or L.msgOff) end
 end
 
 -- the recording key is "clean frame on / everything off": it never shows the zones, neither when
