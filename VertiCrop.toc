@@ -1,4 +1,4 @@
-## Interface: 120107, 120105, 120100, 50504, 40402, 38002, 30405, 20506, 11509, 16001, 16002
+## Interface: 120200, 120107, 120105, 120100, 50504, 40402, 38002, 30405, 20506, 11509, 16001, 16002
 ## Title: |cff5be37dVertiCrop|r
 ## Notes: 9:16 crop frame for YouTube Shorts, TikTok and Instagram Reels: see the vertical crop and the platforms' safe zones in game, place your UI for vertical video, then record.
 ## Notes-deDE: 9:16-Zuschnittrahmen für YouTube Shorts, TikTok und Instagram Reels: sieh den Hochkant-Zuschnitt und die sicheren Zonen der Plattformen im Spiel, platziere deine UI für Hochkantvideos und nimm auf.

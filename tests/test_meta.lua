@@ -15,6 +15,7 @@ test("TOC: Forever and the other game versions, notes in every language", functi
   for v in tocField("Interface"):gmatch("%d+") do versions[v] = true end
   ok(versions["16001"], "WoW Forever")
   ok(versions["16002"], "WoW Forever PTR 1.60.2")
+  ok(versions["120200"], "Retail 12.2.0 (format 12.2.0 = 120200, as 12.1.7 = 120107)")
   ok(versions["11509"] and versions["50504"], "Classic Era and Mists Classic")
   for _, loc in ipairs({ "deDE", "esES", "esMX", "frFR", "ruRU", "koKR", "ptBR", "zhCN", "zhTW" }) do
     ok(tocField("Notes-" .. loc), "Notes-" .. loc)
