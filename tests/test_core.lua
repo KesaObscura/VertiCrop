@@ -529,9 +529,7 @@ test("combat text: an open box follows a UI scale change; the shift comes back w
   ok(VertiCropTextMover.points[1][5] ~= before, "box placed again")
   near(VertiCropTextMover.points[1][5] * VertiCropTextMover:GetEffectiveScale(), 0.3 * 1080)
   CombatText.animGroup:Stop() -- the client stopped it while the UI was hidden (Alt+Z)
-  for _, o in ipairs(M.all) do
-    if o.parent == UIParent and not o.name and o.scripts.OnShow then o.scripts.OnShow(o) end
-  end
+  UIParent:Hide(); UIParent:Show() -- Alt+Z twice: the watcher's OnShow fires with its parent
   ok(CombatText.animGroup.playing, "started again")
   eq(#M.ctWrites, 0)
 end)
@@ -593,4 +591,117 @@ test("percentages and stretch for video editors, a warning when the clip will lo
   eq(#M.printed, 1, "only once per session")
   ns = M.load({ phys = false })
   eq(ns.CropEditorText(), nil)
+end)
+
+-- 1.6.7: one state model (audit of 1.6.6)
+local function zonesShown() return #M.shownTextures("BORDER") > 0 end
+
+test("/vcrop <platform|format> shows the layout view, also with recording mode left set behind a hidden overlay", function()
+  local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
+  VertiCrop_ToggleRec()          -- recording mode
+  SlashCmdList.VERTICROP("")     -- overlay hidden, rec stays set
+  eq(ns.Mode(), "off")
+  ns.ToggleOptions(true)
+  SlashCmdList.VERTICROP("tiktok")
+  eq(ns.Mode(), "layout", "the zones of the chosen platform, not recording mode")
+  ok(zonesShown(), "zones drawn")
+  VertiCrop_ToggleRec()
+  SlashCmdList.VERTICROP("1:1")
+  eq(ns.Mode(), "layout", "a format command in recording mode shows the layout too")
+end)
+
+test("entering recording mode by /vcrop with rec still set closes the window and the combat text box", function()
+  local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
+  VertiCrop_ToggleRec()
+  SlashCmdList.VERTICROP("")       -- off, rec latent
+  ns.ToggleOptions(true)
+  ns.ToggleTextMover(true)
+  ok(ns.TextMoverShown(), "the box opens from Off (the window says Off)")
+  SlashCmdList.VERTICROP("")       -- back to recording mode
+  eq(ns.Mode(), "rec")
+  ok(not VertiCropOptions:IsShown(), "window closed")
+  ok(not ns.TextMoverShown(), "box closed")
+end)
+
+test("the low-resolution warning comes on every path that shows the overlay", function()
+  local paths = {
+    { "overlay key", function() VertiCrop_Toggle() end },
+    { "recording key", function() VertiCrop_ToggleRec() end },
+    { "/vcrop rec", function() SlashCmdList.VERTICROP("rec") end },
+    { "/vcrop tiktok", function() SlashCmdList.VERTICROP("tiktok") end },
+    { "/vcrop 9:16", function() SlashCmdList.VERTICROP("9:16") end },
+  }
+  for _, p in ipairs(paths) do
+    local ns = M.load({ phys = { 1366, 768 }, off = true, db = { seen = true, news = "1.5" } })
+    p[2]()
+    local n = 0
+    for _, line in ipairs(M.printed) do if line:find("2.5", 1, true) then n = n + 1 end end
+    eq(n, 1, p[1] .. ": said once")
+  end
+end)
+
+test("a reset in recording mode stays in recording mode: no zones in the running clip", function()
+  local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
+  VertiCrop_ToggleRec()
+  ok(not zonesShown())
+  SlashCmdList.VERTICROP("reset")
+  eq(ns.Mode(), "rec")
+  ok(not zonesShown(), "still a clean frame")
+end)
+
+test("nothing is created on Blizzard's CombatText for players who never move the text", function()
+  local ns = M.load({ db = { ctMove = false } })
+  ns.ApplyCombatText()
+  eq(CombatText.animGroup, nil)
+  ns.SetCombatTextMove(true)
+  ok(CombatText.animGroup, "created once the text is moved")
+end)
+
+test("editor percentages round inward: the editor crop never takes in the frame border", function()
+  local sizes = { { 1920, 1080 }, { 5120, 1440 }, { 3440, 1440 }, { 2560, 1080 }, { 1366, 768 }, { 1920, 1200 }, { 3840, 2160 } }
+  for _, s in ipairs(sizes) do
+    local ns = M.load({ phys = s })
+    for _, a in ipairs(ns.ASPECTS) do
+      local w, h, l, r, t, b = ns.CropPixels({ aspect = a.id }, s[1], s[2])
+      local label = s[1] .. "x" .. s[2] .. " " .. a.id
+      ok(ns.Pct(l, s[1]) / 100 * s[1] >= l - 1e-6, label .. " left")
+      ok(ns.Pct(r, s[1]) / 100 * s[1] >= r - 1e-6, label .. " right")
+      ok(ns.Pct(t, s[2]) / 100 * s[2] >= t - 1e-6, label .. " top")
+      ok(ns.Pct(l, s[1]) - l / s[1] * 100 < 0.1 + 1e-9, label .. " at most 0.1 % more")
+    end
+  end
+  local ns = M.load({ phys = { 5120, 1440 } })
+  eq(ns.Pct(1840, 5120), 36.0, "35.94 % shown as 36.0, not 35.9")
+end)
+
+test("the combat text box opened under Off stays open on other changes and on Layout", function()
+  local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
+  VertiCrop_ToggleRec(); VertiCrop_Toggle()   -- Off with recording mode left set
+  ns.ToggleOptions(true)
+  ns.ToggleTextMover(true)
+  ns.Set("alpha", 40)
+  ok(ns.TextMoverShown(), "a setting change keeps the box")
+  ns.SetMode("layout")
+  eq(ns.Mode(), "layout")
+  ok(ns.TextMoverShown(), "Layout keeps the box")
+end)
+
+test("the overlay key back into recording mode says recording mode, not overlay on", function()
+  local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
+  VertiCrop_ToggleRec(); VertiCrop_Toggle()
+  M.printed = {}
+  VertiCrop_Toggle()
+  eq(ns.Mode(), "rec")
+  ok(M.printed[#M.printed]:find(ns.L.msgRecOn, 1, true), M.printed[#M.printed])
+end)
+
+test("no -0.0 % for a 0 px margin on odd window sizes", function()
+  for _, s in ipairs({ { 1921, 1080 }, { 1920, 1081 }, { 1367, 769 } }) do
+    local ns = M.load({ phys = s })
+    for _, a in ipairs(ns.ASPECTS) do
+      ns.db.aspect = a.id
+      local text = ns.CropEditorText()
+      ok(not text:find("-0.0", 1, true), s[1] .. "x" .. s[2] .. " " .. a.id .. ": " .. text)
+    end
+  end
 end)

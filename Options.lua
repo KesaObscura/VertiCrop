@@ -5,6 +5,7 @@ local floor = math.floor
 -- Own small window instead of Blizzard templates for checkboxes and sliders: those templates
 -- differ between Retail, Classic and Forever. Only textures every client ships are used.
 local win
+local built -- set on the last line of Build(): a half-built window is never refreshed
 local checks, radios = {}, {} -- radios: the buttons of the rows
 local slider, sliderText, cropText, zonesNote, moveButton, platHead, aspectNote, keyToggle, keyRec
 local refreshing = false
@@ -53,7 +54,8 @@ local OWN = { enabled = true, rec = true, ctMove = true }
 local function Change(key, value)
   -- the layout view, not recording mode: /vcrop or the overlay key may have hidden the overlay in
   -- recording mode (rec stays on), and recording mode with the window open would end in the clip
-  if not OWN[key] and ns.db and not ns.db.enabled then ns.db.enabled, ns.db.rec = true, false end
+  -- also when the window was opened in recording mode: there the change would not show at all
+  if not OWN[key] and ns.db and ns.Mode() ~= "layout" then ns.LayoutView() end
   ns.Set(key, value)
   -- the window closes in recording mode: say how to end it
   if key == "rec" and value and ns.SayRecHow then ns.SayRecHow() end
@@ -122,18 +124,16 @@ local function SetActive(cb, on)
   cb.text:SetTextColor(c[1], c[2], c[3])
 end
 
--- the three states of the overlay as one choice: off, layout (frame and zones), recording
--- a hidden overlay is "off" even when recording mode is still set (/vcrop or the overlay key in
--- recording mode hide the overlay and keep rec)
-function ns.Mode()
-  local d = ns.db
-  if not d.enabled then return "off" end
-  return d.rec and "rec" or "layout"
-end
-
+-- ns.Mode (Core.lua): off, layout or rec
 function ns.SetMode(mode)
   if mode == "rec" then
     Change("rec", true)
+    return
+  end
+  -- "Off" while already off only ends a recording mode left set; an open combat text box stays
+  if mode == "off" and not ns.db.enabled then
+    ns.db.rec = false
+    ns.Render()
     return
   end
   -- leaving recording mode from the window keeps the layout view unless "off" was asked
@@ -142,7 +142,7 @@ function ns.SetMode(mode)
 end
 
 function ns.RefreshOptions()
-  if not win or not ns.db then return end
+  if not built or not ns.db then return end
   local d = ns.db
   refreshing = true
   local is916 = d.aspect == "9x16"
@@ -177,7 +177,7 @@ function ns.RefreshOptions()
   if ns.RefreshCopy then ns.RefreshCopy() end
   moveButton:SetText(ns.TextMoverShown and ns.TextMoverShown() and L.btnCTDone or L.btnCTMove)
   -- the box would end up in the video
-  if d.rec then moveButton:Disable() else moveButton:Enable() end
+  if ns.Mode() == "rec" then moveButton:Disable() else moveButton:Enable() end
   refreshing = false
 end
 
@@ -211,6 +211,7 @@ end
 
 local function Build()
   win = CreateFrame("Frame", "VertiCropOptions", UIParent)
+  win:Hide() -- a build that fails halfway leaves nothing on screen
   win:SetSize(330, 584)
   win:SetPoint("RIGHT", UIParent, "RIGHT", -40, 0)
   -- the place the window was dragged to last time
@@ -423,7 +424,7 @@ local function Build()
   Tip(moveButton, function()
     return ns.TextMoverShown and ns.TextMoverShown() and L.btnCTDone or L.btnCTMove
   end, function()
-    return ns.db and ns.db.rec and (L.tipCTMove .. "\n\n" .. L.ctMoveRec) or L.tipCTMove
+    return ns.db and ns.Mode() == "rec" and (L.tipCTMove .. "\n\n" .. L.ctMoveRec) or L.tipCTMove
   end)
 
   local reset = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
@@ -439,7 +440,13 @@ local function Build()
   reset:SetScript("OnClick", function(self)
     if self:GetScript("OnUpdate") then
       Disarm(self)
+      -- a change in the window shows the layout view (/vcrop reset in chat keeps the mode); through
+      -- SetMode, so the overlay shown from Off gets the low-resolution warning like any other path
+      -- a running self-test ends first: the mode is the player's, not that of a test step
+      if ns.SelfTestRunning and ns.SelfTestRunning() then ns.SelfTest(true) end
+      local mode = ns.Mode()
       ns.Reset()
+      if mode ~= "layout" then ns.SetMode("layout") end
       return
     end
     armed = 0
@@ -460,6 +467,7 @@ local function Build()
   win:SetScript("OnHide", function()
     if ns.TextMoverShown and ns.TextMoverShown() then ns.ToggleTextMover(false) end
   end)
+  built = true
 end
 
 -- self-test: every tooltip of the window once (their texts are built on hover)
@@ -476,6 +484,8 @@ function ns.OptionsShown() return win and win:IsShown() or false end
 -- show = true opens, false closes, nil toggles
 function ns.ToggleOptions(show)
   if not win then Build() end
+  -- a build that failed on some client gave one error at the click; it must not break the overlay
+  if not built then return end
   if show == nil then show = not win:IsShown() end
   if show then win:Show(); ns.RefreshOptions() else win:Hide() end
 end

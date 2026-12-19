@@ -463,3 +463,156 @@ test("key names read like the game's menus: Shift-R, not SHIFT-R", function()
   eq(ns.KeyName("VERTICROP_REC"), nil)
   _G.GetBindingKey, _G.KEY_BUTTON4 = nil, nil
 end)
+
+-- 1.6.7 (audit of 1.6.6)
+test("a change in a window opened in recording mode shows the layout view", function()
+  local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
+  VertiCrop_ToggleRec()
+  VertiCrop_OpenOptions()
+  ok(VertiCropOptions:IsShown(), "the options key opens the window in recording mode")
+  local grid = find("CheckButton", "grid")
+  grid:SetChecked(not grid:GetChecked()); grid.scripts.OnClick(grid)
+  eq(ns.Mode(), "layout", "the change shows")
+end)
+
+test("Move... follows the mode row: enabled under Off even with recording mode left set", function()
+  local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
+  VertiCrop_ToggleRec(); VertiCrop_Toggle()
+  ns.ToggleOptions(true)
+  eq(ns.Mode(), "off")
+  local move
+  for _, b in ipairs(controls("Button")) do if b.text == ns.L.btnCTMove then move = b end end
+  ok(move and move.enabled ~= false, "Move... is enabled")
+  move.scripts.OnEnter(move)
+  ok(not (GameTooltip.lines and table.concat(GameTooltip.lines, " "):find(ns.L.ctMoveRec, 1, true)), "no 'not in recording mode' text")
+end)
+
+test("Reset asked once and the window closed: the next opening needs two clicks again", function()
+  local ns, win = open({ db = { alpha = 35 } })
+  local reset
+  for _, b in ipairs(controls("Button")) do if b.text == ns.L.btnReset then reset = b end end
+  reset.scripts.OnClick(reset)
+  eq(reset.text, ns.L.btnResetSure)
+  win:Hide()
+  ns.ToggleOptions(true)
+  eq(reset.text, ns.L.btnReset, "disarmed when the window hid")
+  reset.scripts.OnClick(reset)
+  eq(ns.db.alpha, 35, "one click after reopening resets nothing")
+end)
+
+test("a settings window that failed to build does not break the overlay", function()
+  local ns = M.load()
+  local orig = CreateFrame
+  CreateFrame = function(kind, ...) if kind == "Slider" then error("simulated") end return orig(kind, ...) end
+  ok(not pcall(ns.ToggleOptions, true), "the failed build gives an error at the click")
+  CreateFrame = orig
+  ok(pcall(ns.ToggleOptions, true), "opening again does not throw")
+  ok(pcall(VertiCrop_Toggle), "overlay key works")
+  ok(pcall(ns.Render), "render works")
+end)
+
+test("the Reset button in a window opened in recording mode shows the layout view", function()
+  local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
+  VertiCrop_ToggleRec()
+  VertiCrop_OpenOptions()
+  local reset
+  for _, b in ipairs(controls("Button")) do if b.text == ns.L.btnReset then reset = b end end
+  reset.scripts.OnClick(reset); reset.scripts.OnClick(reset)
+  eq(ns.Mode(), "layout")
+end)
+
+test("a window that failed to build is not left on screen", function()
+  local ns = M.load()
+  local orig = CreateFrame
+  CreateFrame = function(kind, name, ...)
+    local f = orig(kind, name, ...)
+    if name == "VertiCropOptions" then f.SetSize = function() error("simulated") end end
+    return f
+  end
+  ok(not pcall(ns.ToggleOptions, true), "failed at the first step")
+  CreateFrame = orig
+  ok(not VertiCropOptions:IsShown(), "hidden")
+end)
+
+test("Off clicked while already off ends a recording mode left set and keeps the combat text box", function()
+  local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
+  VertiCrop_ToggleRec(); VertiCrop_Toggle()
+  ns.ToggleOptions(true)
+  ns.ToggleTextMover(true)
+  ns.SetMode("off")
+  ok(ns.TextMoverShown(), "box kept")
+  eq(ns.db.rec, false, "recording mode no longer set")
+  VertiCrop_Toggle()
+  eq(ns.Mode(), "layout", "the overlay key now shows the layout")
+end)
+
+test("the Reset button in a window opened with the overlay off shows the layout view", function()
+  local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
+  ns.ToggleOptions(true)
+  local reset
+  for _, b in ipairs(controls("Button")) do if b.text == ns.L.btnReset then reset = b end end
+  reset.scripts.OnClick(reset); reset.scripts.OnClick(reset)
+  eq(ns.Mode(), "layout")
+end)
+
+test("Reset asks for 3 seconds, then is a plain Reset again", function()
+  local ns, win = open({ db = { alpha = 35 } })
+  local reset
+  for _, b in ipairs(controls("Button")) do if b.text == ns.L.btnReset then reset = b end end
+  reset.scripts.OnClick(reset)
+  reset.scripts.OnUpdate(reset, 2.9)
+  eq(reset.text, ns.L.btnResetSure, "still asking after 2.9 s")
+  reset.scripts.OnUpdate(reset, 0.2)
+  eq(reset.text, ns.L.btnReset, "disarmed after 3 s")
+  reset.scripts.OnClick(reset)
+  eq(ns.db.alpha, 35, "one click after the timeout resets nothing")
+end)
+
+test("a combat text box that failed to build is not left on screen and does not break the overlay", function()
+  local ns = M.load()
+  local orig = CreateFrame
+  CreateFrame = function(kind, name, ...)
+    local f = orig(kind, name, ...)
+    if name == "VertiCropTextMover" then f.SetSize = function() error("simulated") end end
+    return f
+  end
+  ok(not pcall(ns.ToggleTextMover, true), "the failed build gives an error")
+  CreateFrame = orig
+  ok(not VertiCropTextMover:IsShown(), "hidden")
+  ok(pcall(ns.ToggleTextMover, true), "a later click does not throw")
+  ok(pcall(VertiCrop_ToggleRec), "recording key works")
+end)
+
+test("the Reset button shown from Off gives the low-resolution warning on the click, not on a later one", function()
+  local ns = M.load({ phys = { 1366, 768 }, off = true, db = { seen = true, news = "1.5" } })
+  ns.ToggleOptions(true)
+  local reset
+  for _, b in ipairs(controls("Button")) do if b.text == ns.L.btnReset then reset = b end end
+  M.printed = {}
+  reset.scripts.OnClick(reset); reset.scripts.OnClick(reset)
+  eq(ns.Mode(), "layout")
+  eq(#M.printed, 1, "warning on the Reset click")
+  ok(M.printed[1]:find(ns.L.cropSoft:format(2.5), 1, true), "it is the low-resolution warning: " .. M.printed[1])
+  ok(VertiCropOverlay:IsShown(), "overlay shown")
+  ns.Set("grid", true)
+  eq(#M.printed, 1, "no second warning on a later change")
+end)
+
+test("the Reset button during a self-test uses the player's mode, not the test step's", function()
+  for _, start in ipairs({ "off", "rec", "layout" }) do
+    local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
+    if start ~= "off" then ns.SetMode(start) end
+    eq(ns.Mode(), start, start .. ": player's mode before the test")
+    ns.SelfTest()
+    local t = ns.selfTestTimer
+    -- step the timer until a test step shows the layout, whatever the step length
+    for _ = 1, 200 do if ns.Mode() == "layout" then break end t.scripts.OnUpdate(t, 0.1) end
+    eq(ns.Mode(), "layout", start .. ": a test step shows the layout (timer stepped 20 s)")
+    ns.ToggleOptions(true)
+    local reset
+    for _, b in ipairs(controls("Button")) do if b.text == ns.L.btnReset then reset = b end end
+    reset.scripts.OnClick(reset); reset.scripts.OnClick(reset)
+    ok(not ns.SelfTestRunning(), start .. ": test ended")
+    eq(ns.Mode(), "layout", start .. ": the Reset shows the layout view")
+  end
+end)

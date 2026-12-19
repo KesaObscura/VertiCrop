@@ -84,14 +84,17 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
   (one handler: the game gives no fixed order between frames); Reset ends a running test first.
 - At login `enabled` and `rec` are set off (ADDON_LOADED); after a /reload
   (PLAYER_ENTERING_WORLD isReloadingUi) they come back. Reset keeps
-  `enabled`, `seen`, `news` and `pos`. Chat lines come after the loading screen: msgFirst on a new
+  `enabled`, `seen`, `news` and `pos`, and `rec` when the overlay is shown (no zones in a running clip). Chat lines come after the loading screen: msgFirst on a new
   install, msgNews once per `NEWS` value for players who update. The combat text box is hidden when the settings window hides, when
   recording mode goes on and when the overlay goes off: it must never be in a recording. In
-  recording mode "Move..." is disabled and `ns.ToggleTextMover(true)` does nothing.
+  recording mode (`ns.Mode() == "rec"`, not the raw `rec`) "Move..." is disabled and
+  `ns.ToggleTextMover(true)` does nothing. `ns.Set` closes the window and the box whenever the
+  result is recording mode (also `/vcrop` with `rec` still set), and gives the low-resolution
+  warning on every path that shows the overlay.
 - `ns.Set("rec", true)` also sets `enabled` and closes the settings window; the recording key is
   "clean frame on / everything off": it starts recording mode (also with the overlay hidden) and
   ends it with the overlay hidden (no zones at the end of a clip).
-  The settings window has one mode row (`ns.Mode()` / `ns.SetMode`: off, layout, rec) instead of two checkboxes: a hidden overlay is "off" even with `rec` set, "Layout" from recording mode keeps the overlay, "Off" ends both, and a change in the window shows the layout view, never recording mode. Format and platform are rows of flat CheckButtons (`Seg`, own colour textures), sections have headings; all settings stay visible (584 high). The compartment click gets a button name or a table with `buttonName`.
+  The settings window has one mode row (`ns.Mode()` in Core / `ns.SetMode` in Options: off, layout, rec) instead of two checkboxes: a hidden overlay is "off" even with `rec` set, "Layout" from recording mode keeps the overlay, "Off" ends both, and a change in the window or `/vcrop <format|platform>` shows the layout view (`ns.LayoutView()`), never recording mode, also when the window was opened in recording mode. Format and platform are rows of flat CheckButtons (`Seg`, own colour textures), sections have headings; all settings stay visible (584 high). The compartment click gets a button name or a table with `buttonName`.
 - Never close Blizzard's SettingsPanel / InterfaceOptionsFrame from addon code (tainted settings
   callbacks); our window is FULLSCREEN_DIALOG above it. Closing that panel goes back to the game
   menu and hides every UISpecialFrames entry, so the window is in UISpecialFrames (Esc closes it)
