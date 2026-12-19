@@ -388,3 +388,71 @@ test("the self-test builds the size line, the box tooltip and the addon menu", f
   ns = M.load()
   for _, s in ipairs(ns.SelfTestSteps()) do ok(not s.name:find("addon menu", 1, true), "no menu on Classic") end
 end)
+
+test("every step refreshes the hidden settings window in its own state (an error only in 16:9 is found)", function()
+  local ns = M.load()
+  ns.ToggleOptions(true); ns.ToggleOptions(false) -- built, hidden
+  local real = ns.KeyName
+  ns.KeyName = function(b)
+    if ns.db.aspect == "16x9" then error("refresh broke in 16:9") end
+    return real(b)
+  end
+  ns.SelfTest()
+  drive(ns)
+  ns.KeyName = real
+  ok(printed("refresh broke in 16:9"), table.concat(M.printed, "\n"))
+end)
+
+test("an error in a script the end of the test runs (the window's OnShow) is reported, not lost", function()
+  local handler
+  local passed = {}
+  local ns = M.load()
+  _G.geterrorhandler = function() return handler or function(e) passed[#passed + 1] = e end end
+  _G.seterrorhandler = function(h) handler = h end
+  ns.ToggleOptions(true) -- open before the test: it opens again at the end
+  local win = VertiCropOptions
+  local show = win.scripts.OnShow
+  ns.SelfTest()
+  drive(ns, #ns.SelfTestSteps() - 1)
+  -- in the game an error inside a script started by Show() goes to the error handler
+  win.scripts.OnShow = function(self)
+    geterrorhandler()("Interface/AddOns/VertiCrop/Options.lua:1: onshow broke")
+    return show(self)
+  end
+  drive(ns)
+  ok(printed("end: ") and printed("onshow broke"), table.concat(M.printed, "\n"))
+  ok(not printed(ns.L.stNoErrors))
+  eq(#passed, 0, "not passed on to BugSack as another addon's error")
+  _G.geterrorhandler, _G.seterrorhandler = nil, nil
+end)
+
+test("a restore that fails keeps the backup: the next login tries again", function()
+  local ns = M.load()
+  ns.SelfTest()
+  drive(ns, 2)
+  local real = ns.Validate
+  ns.Validate = function() error("validate broke") end
+  ns.SelfTest(true)
+  ns.Validate = real
+  ok(ns.db.selftestBackup, "backup kept")
+end)
+
+test("the first failed step's stack goes to the game's handler (BugSack) at the end", function()
+  local got = {}
+  _G.debugstack = function() return "Interface/AddOns/VertiCrop/SelfTest.lua:99: in function <stack>" end
+  local handler
+  local ns = M.load()
+  _G.geterrorhandler = function() return handler or function(e) got[#got + 1] = e end end
+  _G.seterrorhandler = function(h) handler = h end
+  local real = ns.CropEditorText -- called by the "crop values" step itself
+  ns.CropEditorText = function() error("crop text broke") end
+  ns.SelfTest()
+  drive(ns)
+  ns.CropEditorText = real
+  _G.debugstack = nil
+  ok(printed("crop text broke"), "named in chat")
+  local found
+  for _, e in ipairs(got) do if e:find("crop text broke", 1, true) and e:find("<stack>", 1, true) then found = true end end
+  ok(found, "the stack reached the old handler: " .. table.concat(got, " | "))
+  _G.geterrorhandler, _G.seterrorhandler = nil, nil
+end)

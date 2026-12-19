@@ -86,13 +86,20 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
 - Self-test (`SelfTest.lua`): the steps run with `ns.quiet` (no chat lines from `ns.Say`, so every
   addon chat line goes through `ns.Say`); a test cut off by /reload or logout is restored by
   `ns.SelfTestRecover`, called from Core's first PLAYER_ENTERING_WORLD after enabled/rec are set
-  (one handler: the game gives no fixed order between frames); Reset ends a running test first, and
-  so does every own action of the player (`ns.PlayerAction`: overlay/recording keys, window changes,
-  `/vcrop <platform|format>`; not what a step does, `ns.inStep`); from the window the window stays
-  open. It does not start in recording mode (`L.stRecFirst`). Errors are grouped by message with
-  their steps (at most 10 lines); errors while the player's state comes back are "end";
-  ADDON_ACTION_BLOCKED/FORBIDDEN naming VertiCrop are noted; the error handler keeps only our files'
-  errors and "tainted by 'VertiCrop'".
+  (one handler: the game gives no fixed order between frames); Reset (already its first click) ends
+  a running test first, and so does every own action of the player (`ns.PlayerAction`:
+  overlay/recording/options keys, the addon menu, window changes, "Move...", `/vcrop
+  <platform|format>`; not what a step does, `ns.inStep`); from the window the window stays open
+  (every step closes it, so anything the player opens during a test would vanish). It does not
+  start in recording mode (`L.stRecFirst`). Every step refreshes the hidden window in its own state
+  (`ns.RefreshOptions(true)`; for the player a hidden window waits for OnShow). Errors are grouped
+  by message with their steps (at most 10 lines); errors while the player's state comes back are
+  "end", also from scripts the restore runs (our handler stays until the restore is done); a failed
+  restore keeps `selftestBackup`; the first failed step's stack goes to the old handler (BugSack)
+  at the end; ADDON_ACTION_BLOCKED/FORBIDDEN naming the addon are noted; the error handler keeps
+  only our files' errors (folder name from `...`) and "tainted by 'VertiCrop'". `tests/run.lua`
+  records every global written by addon code in any test and fails on one outside
+  `T.ALLOWED_GLOBALS`.
 - At login `enabled` and `rec` are set off (ADDON_LOADED); after a /reload
   (PLAYER_ENTERING_WORLD isReloadingUi) they come back. Reset keeps
   `enabled`, `seen`, `news` and `pos`, and `rec` when the overlay is shown (no zones in a running clip). Chat lines come after the loading screen: msgFirst on a new
@@ -126,7 +133,7 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
 - Words: Russian and French name the safe box "область" / "zone sûre"; "рамка" / "cadre" /
   "Rahmen" / "moldura" is the crop frame only; the combat text box is "окошко" / "Feld" / "boîte"
   / "janela" / "示例窗口" or has no noun ("Combat text starts here"); the copy box is "поле" /
-  "Eingabefeld" / "case" / "campo de texto" (never the safe box's or the combat text box's noun).
+  "Eingabefeld" / "case" / "campo de texto" (pt and es; never the safe box's or the combat text box's noun).
 - Shown numbers (crop tooltip, `/vcrop px`, the soft-clip line) take the decimal comma in de/es/fr/
   ru/pt (`Shown` in Core); the copy line keeps points (`ns.CropEditorText(true)`): it is pasted
   into other programs. Percent: a space before % in de/es/fr/ru ("34,2 %"), none in en/ko/pt/zh

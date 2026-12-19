@@ -47,15 +47,7 @@ test("own icon: TOC points to icon.tga, 64x64 uncompressed 32-bit", function()
 end)
 
 test("plain Lua 5.1, no globals leak besides the documented ones", function()
-  local allowed = {
-    VertiCropDB = true, VertiCrop_Toggle = true, VertiCrop_ToggleRec = true, VertiCrop_OpenOptions = true,
-    VertiCrop_OnCompartmentClick = true, VertiCrop_OnCompartmentEnter = true, VertiCrop_OnCompartmentLeave = true, SLASH_VERTICROP1 = true, SLASH_VERTICROP2 = true,
-    BINDING_HEADER_VERTICROP = true, BINDING_NAME_VERTICROP_TOGGLE = true,
-    BINDING_NAME_VERTICROP_REC = true, BINDING_NAME_VERTICROP_OPTIONS = true,
-  }
-  for _, k in ipairs({ "VertiCropOverlay", "VertiCropOptions", "VertiCropCopy", "VertiCropTextMover" }) do
-    allowed[k] = true -- named frames (UISpecialFrames needs the window's name)
-  end
+  local allowed = T.ALLOWED_GLOBALS
   -- earlier tests may have left globals (also an addon leak, run before): back to the start
   for k in pairs(_G) do if T.G0 and not T.G0[k] then _G[k] = nil end end
   local before = {}
@@ -84,7 +76,7 @@ test("plain Lua 5.1, no globals leak besides the documented ones", function()
   ns.SelfTest()
   local t = ns.selfTestTimer
   while t:IsShown() do t.scripts.OnUpdate(t, 0.5) end
-  setmetatable(_G, nil)
+  setmetatable(_G, T.GLOBALS_MT) -- the runner's recorder of addon writes again
   for k in pairs(_G) do written[k] = written[k] or not before[k] end
   for k in pairs(written) do
     if not before[k] and not allowed[k] then error("leaked global " .. k) end
@@ -113,6 +105,17 @@ test("code: nothing written on Blizzard's CombatText, no hooks, no CVars set, th
           "InterfaceOptionsFrame:Hide", "CombatText:", "CombatText%.%a" }) do
           ok(not code:find(bad), f .. ": '" .. bad .. "' in: " .. line)
         end
+        -- the game's options panels are only looked at (IsShown), never driven, also not by alias
+        for name, m in code:gmatch("(%f[%w_][%a_]*%f[^%w_])[:%.](%a+)") do
+          if name == "SettingsPanel" or name == "InterfaceOptionsFrame" then
+            ok(m == "IsShown", f .. ": " .. name .. "." .. m .. " in: " .. line)
+          end
+          if name == "Settings" then
+            ok(m:find("^Register"), f .. ": Settings." .. m .. " in: " .. line)
+          end
+        end
+        ok(not code:find("=%s*_?G?%.?SettingsPanel%s*$") and not code:find("=%s*SettingsPanel[%s,;)]"),
+          f .. ": SettingsPanel kept in a variable in: " .. line)
         if f == "TextMover.lua" then
           for m in code:gmatch("[^%w_]ct:(%a+)") do ok(allowedCT[m], "TextMover.lua: ct:" .. m .. " in: " .. line) end
         end

@@ -14,12 +14,15 @@ function methods:GetEffectiveScale()
   return (self.ownScale or 1) * (self.parent and self.parent:GetEffectiveScale() or 1)
 end
 function methods:SetScale(s) self.ownScale = s end
+-- the game marks a frame moved by the player as user placed (saved in its layout cache)
+function methods:StartMoving() self.userPlaced = true end
+function methods:SetUserPlaced(v) self.userPlaced = v end
 function methods:SetTextColor(r, g, b) self.textColor = { r, g, b } end
 for _, name in ipairs({ "SetClampedToScreen", "SetMovable", "RegisterForDrag",
-  "StartMoving", "StopMovingOrSizing", "SetJustifyH", "SetHitRectInsets", "SetPushedTexture",
+  "StopMovingOrSizing", "SetJustifyH", "SetHitRectInsets", "SetPushedTexture",
   "SetDisabledCheckedTexture", "SetBlendMode", "SetTexCoord", "SetOrientation", "SetValueStep",
   "SetObeyStepOnDrag", "SetThumbTexture", "EnableMouseWheel", "SetMotionScriptsWhileDisabled",
-  "SetAutoFocus", "SetFocus", "ClearFocus", "HighlightText", "SetDrawLayer", "SetUserPlaced", "SetAlpha", "SetNormalTexture", "SetCheckedTexture", "SetHighlightTexture", "SetTexture" }) do
+  "SetAutoFocus", "SetFocus", "ClearFocus", "HighlightText", "SetDrawLayer", "SetAlpha", "SetNormalTexture", "SetCheckedTexture", "SetHighlightTexture", "SetTexture" }) do
   methods[name] = noop
 end
 
@@ -241,6 +244,9 @@ function M.reset(opts)
     local panel = new("Frame", nil, opts.gameOptions)
     panel.shown = opts.gameOptionsShown or false
     panel.Hide = function() error("VertiCrop must not close " .. opts.gameOptions) end
+    panel.Close = panel.Hide
+    _G.Settings = _G.Settings or {}
+    _G.Settings.CloseUI = function() error("VertiCrop must not close the game's options") end
   end
   _G.GameTooltip = new("GameTooltip", nil, "GameTooltip")
   -- like the client: a new owner starts an empty tooltip

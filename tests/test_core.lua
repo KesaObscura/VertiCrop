@@ -558,7 +558,8 @@ test("combat text: an open box follows a UI scale change; the shift comes back w
 end)
 
 test("options: a broken saved window place falls back; the AddOns page never closes Blizzard's panel", function()
-  local ns = M.load({ settings = true, db = { pos = { "NOWHERE", "CENTER", 0, 0 } } })
+  local ns = M.load({ settings = true, gameOptions = "SettingsPanel", gameOptionsShown = true,
+    db = { pos = { "NOWHERE", "CENTER", 0, 0 } } })
   ns.ToggleOptions(true)
   ok(VertiCropOptions:IsShown()); eq(ns.db.pos, nil)
   eq(VertiCropOptions.points[1][1], "RIGHT")
@@ -736,4 +737,33 @@ test("combat text: the shift comes back after every loading screen", function()
   M.fire("PLAYER_ENTERING_WORLD", false, false)
   ok(g.playing and g.applied, "shift playing again")
   eq(#M.ctWrites, 0, "nothing written on Blizzard's CombatText")
+end)
+
+test("the editor scale is rounded up to 0.01: no black edges on 1440p", function()
+  local ns = M.load({ phys = { 2560, 1440 } })
+  local editor = ns.CropEditorText()
+  ok(editor:find("1.34", 1, true) and not editor:find("1.33", 1, true), editor)
+  ns = M.load({ phys = { 1920, 1080 } })
+  ok(ns.CropEditorText():find("1.78", 1, true), "1080p stays ×1.78")
+end)
+
+test("a darkening slider event without a new value redraws nothing", function()
+  local ns = M.load()
+  ns.ToggleOptions(true)
+  local slider
+  for _, o in ipairs(M.all) do if o.kind == "Slider" then slider = o end end
+  local real, n = ns.Render, 0
+  ns.Render = function() n = n + 1; return real() end
+  slider.scripts.OnValueChanged(slider, ns.db.alpha + 1) -- inside the same 5 % step
+  eq(n, 0, "same step")
+  slider.scripts.OnValueChanged(slider, ns.db.alpha + 5)
+  ok(n >= 1, "a new value draws")
+  ns.Render = real
+end)
+
+test("the combat text shift holds a whole day: no hourly restart from the game's place", function()
+  local ns = M.load({ db = { ctMove = true } })
+  ns.ApplyCombatText()
+  local a = CombatText.animGroup.anims[1]
+  ok(a.endDelay >= 86400, tostring(a.endDelay))
 end)

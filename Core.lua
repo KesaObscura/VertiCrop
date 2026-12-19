@@ -237,7 +237,9 @@ function ns.CropEditorText(plain)
   if top + bottom > 0 then parts[#parts + 1] = L.cropPctTB:format(Pct(top, physH), Pct(bottom, physH)) end
   if #parts == 0 then parts[1] = L.cropPctLR:format(0, 0) end
   local stretch, ow, oh = ns.CropStretch(ns.db, physW, physH)
-  local text = Shown(L.cropEditor:format(table.concat(parts, "; "), stretch, ow, oh), plain)
+  -- rounded up to 0.01, like the percentages: ×1.33 on 1440p would leave black edges (1915 px)
+  local scale = math.ceil(stretch * 100 - 1e-6) / 100
+  local text = Shown(L.cropEditor:format(table.concat(parts, "; "), scale, ow, oh), plain)
   if stretch >= SOFT then return text, Shown(L.cropSoft:format(stretch), plain) end
   return text
 end
@@ -519,6 +521,7 @@ end
 
 -- the key and /vcrop opt open and close the window, like the minimap menu
 function VertiCrop_OpenOptions()
+  ns.PlayerAction() -- a self-test step would close the window the player just opened
   if ns.ToggleOptions then ns.ToggleOptions() end
 end
 
@@ -529,6 +532,7 @@ function VertiCrop_OnCompartmentClick(_, input)
   if button == "RightButton" then
     VertiCrop_Toggle()
   elseif ns.ToggleOptions then
+    ns.PlayerAction()
     ns.ToggleOptions()
   end
 end

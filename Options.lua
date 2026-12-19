@@ -143,9 +143,10 @@ function ns.SetMode(mode)
   ns.Set("enabled", mode == "layout")
 end
 
-function ns.RefreshOptions()
-  -- a hidden window is refreshed when it opens (OnShow)
-  if not built or not ns.db or not win:IsShown() then return end
+-- force: the self-test refreshes the hidden window in every step's state (errors that show only
+-- with one format or platform); everyone else leaves a hidden window to OnShow
+function ns.RefreshOptions(force)
+  if not built or not ns.db or not (force or win:IsShown()) then return end
   local d = ns.db
   refreshing = true
   local is916 = d.aspect == "9x16"
@@ -213,6 +214,8 @@ local function Section(parent, text, y)
 end
 
 local function Build()
+  -- a build that failed before left its widgets in these lists: start them again
+  checks, radios, tips = {}, {}, {}
   win = CreateFrame("Frame", "VertiCropOptions", UIParent)
   win:Hide() -- a build that fails halfway leaves nothing on screen
   win:SetSize(330, 584)
@@ -428,7 +431,8 @@ local function Build()
   moveButton = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
   moveButton:SetSize(130, 22)
   moveButton:SetPoint("TOPLEFT", 40, y - 44)
-  moveButton:SetScript("OnClick", function() ns.ToggleTextMover() end)
+  -- a running self-test ends first: its next step would close the box and undo a drag
+  moveButton:SetScript("OnClick", function() ns.PlayerAction(true); ns.ToggleTextMover() end)
   Tip(moveButton, function()
     return ns.TextMoverShown and ns.TextMoverShown() and L.btnCTDone or L.btnCTMove
   end, function()
@@ -458,6 +462,9 @@ local function Build()
       if mode ~= "layout" then ns.SetMode("layout") end
       return
     end
+    -- the first click already ends a running self-test: its next step would close the window and
+    -- disarm the button, so the second click could never come
+    ns.PlayerAction(true)
     armed = 0
     self:SetText(L.btnResetSure)
     self:SetScript("OnUpdate", function(s, elapsed)

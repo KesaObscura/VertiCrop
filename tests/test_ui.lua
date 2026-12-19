@@ -682,3 +682,66 @@ test("shown values take the decimal comma in de/es/fr/ru/pt; the copy line keeps
     ok(not plain:find("%d,%d") and plain:find("%d%.%d"), lang .. " copy: points " .. plain)
   end
 end)
+
+test("dragged windows stay out of the game's layout cache (the place is ours)", function()
+  local ns, win = open()
+  win.scripts.OnDragStart(win); win.scripts.OnDragStop(win)
+  eq(win.userPlaced, false, "settings window")
+  ns.ToggleTextMover(true)
+  local box = VertiCropTextMover
+  box.GetLeft = function() return 900 end
+  box.GetRight = function() return 1070 end
+  box.GetTop = function() return 500 end
+  box.scripts.OnDragStart(box); box.scripts.OnDragStop(box)
+  eq(box.userPlaced, false, "combat text box")
+  box.scripts.OnDragStart(box)
+  ns.ToggleTextMover(false) -- hidden while dragged (Esc, the recording key)
+  eq(box.userPlaced, false, "combat text box hidden while dragged")
+end)
+
+-- the timer of the self-test, stepped until a step shows the window (it closes it before each step)
+local function stepUntilWindow(ns)
+  local t = ns.selfTestTimer
+  for _ = 1, 400 do
+    if ns.OptionsShown() then return true end
+    t.scripts.OnUpdate(t, 0.1)
+  end
+end
+
+test("Reset during a self-test: the first click ends the test, so the second one can come", function()
+  local ns = M.load({ db = { seen = true, news = "1.5" } })
+  ns.SelfTest()
+  ok(stepUntilWindow(ns), "a step shows the window")
+  local reset
+  for _, b in ipairs(controls("Button")) do if b.text == ns.L.btnReset then reset = b end end
+  reset.scripts.OnClick(reset)
+  ok(not ns.SelfTestRunning(), "first click: the test ended")
+  ok(ns.OptionsShown(), "the window stays")
+  local t = ns.selfTestTimer
+  for _ = 1, 10 do t.scripts.OnUpdate(t, 0.1); if reset.scripts.OnUpdate then reset.scripts.OnUpdate(reset, 0.1) end end
+  ok(ns.OptionsShown(), "one second later the window is still open")
+  eq(reset.text, ns.L.btnResetSure, "still asking")
+  ns.db.grid = not ns.DEFAULTS.grid
+  reset.scripts.OnClick(reset)
+  eq(ns.db.grid, ns.DEFAULTS.grid, "second click: reset")
+end)
+
+test("the options key, the addon menu and Move... during a self-test end it first", function()
+  for _, how in ipairs({ "key", "menu", "move" }) do
+    local ns = M.load({ db = { seen = true, news = "1.5" }, compartment = true })
+    ns.SelfTest()
+    if how == "key" then VertiCrop_OpenOptions()
+    elseif how == "menu" then VertiCrop_OnCompartmentClick(nil, { buttonName = "LeftButton" })
+    else
+      ok(stepUntilWindow(ns), how .. ": a step shows the window")
+      local move
+      for _, b in ipairs(controls("Button")) do if b.text == ns.L.btnCTMove then move = b end end
+      M.click(move)
+    end
+    ok(not ns.SelfTestRunning(), how .. ": the test ended")
+    local t = ns.selfTestTimer
+    for _ = 1, 10 do t.scripts.OnUpdate(t, 0.1) end
+    ok(ns.OptionsShown(), how .. ": the window the player opened stays")
+    if how == "move" then ok(ns.TextMoverShown(), "move: the box stays") end
+  end
+end)

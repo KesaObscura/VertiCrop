@@ -5,13 +5,14 @@
 - Behind the scenes: more automatic checks (also on every pull request on GitHub), so fewer bugs reach you
 - `/vcrop selftest`:
   - it no longer starts in recording mode: it would show zones and windows in your clip;
-  - your own key or click during the test (recording key, overlay key, the settings window, `/vcrop tiktok`) ends the test first, then does what you asked; the settings window you clicked in stays open;
+  - your own key or click during the test (recording key, overlay key, settings key, the addon menu, the settings window, "Move...", `/vcrop tiktok`) ends the test first, then does what you asked; the settings window stays open, so Reset can now be clicked during the test;
   - the platform steps now draw the zones even when you have them off;
   - one broken thing gives one line (with the number of steps), not dozens;
-  - an error while your settings come back, and an action the game blocked, are reported now;
+  - an error while your settings come back, and an action the game blocked, are reported now; the first error also goes to BugSack with its details;
+  - it checks the settings window in every step's format and platform again;
   - it also checks the chat line after a size change, the tooltip of the combat text box and the addon menu at the minimap
 - Texts:
-  - the editor line says what the scale is relative to (the original size) and that filling a project of the posted size gives the same picture;
+  - the editor line says what the scale is relative to (the original size) and that filling a project of the posted size gives the same picture; the scale is rounded up (×1.34 on 1440p, no thin black edges);
   - the format tooltip no longer promises the full screen height: 16:9 on a 16:10 screen uses the full width;
   - German, Spanish, French, Russian and Portuguese show decimal commas in the crop values (the copy line keeps points for other programs); one percent style per language;
   - Options > AddOns lists one command per line and your bound keys;

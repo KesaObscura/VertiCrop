@@ -2,8 +2,10 @@
 -- with the step they came from (like /fmf selftest and /lbf selftest). The player's settings are
 -- kept aside and come back at the end, on "/vcrop selftest stop", and after a /reload or logout in
 -- the middle. Step names stay English: they go into bug reports.
-local _, ns = ...
+local ADDON, ns = ...
 local L = ns.L
+-- the folder name: also right for a copy unpacked as "VertiCrop-main"
+local OURS = "AddOns[/\\]" .. ADDON:gsub("%p", "%%%0") .. "[/\\]"
 
 do
   local STEP = 0.5 -- seconds per step: the overlay is drawn and the combat text shift applied
@@ -157,7 +159,7 @@ do
 
   -- one entry per error message with the steps it came from: a broken shared function (Render,
   -- the window) gives one line, not one per step
-  local function Note(msg, where)
+  local function Note(msg, where, stack)
     if not run then return end
     local step = run.steps[run.i]
     local name = where or (step and step.name) or "start"
@@ -168,10 +170,19 @@ do
       run.seen[msg] = e
       run.errors[#run.errors + 1] = e
     end
+    if stack and not run.stack then run.stack = msg .. "\n" .. stack end
     if not e.named[name] then
       e.named[name] = true
       e.steps[#e.steps + 1] = name
     end
+  end
+
+  -- the message of a failed step with its stack (debugstack is missing on no client we know, but
+  -- the test must not depend on it)
+  local lastStack
+  local function Stack(e)
+    lastStack = debugstack and debugstack(2) or nil
+    return e
   end
 
   local MAX_LINES = 10 -- a flooded chat hides the header; the rest is counted
@@ -210,34 +221,41 @@ do
     run = nil
     ns.quiet = false
     timer:Hide()
-    -- the handler from before the test comes back only if ours is still the current one: an addon
-    -- that set its own during the test keeps it
-    if r.oldHandler and seterrorhandler and geterrorhandler and geterrorhandler() == r.handler then
-      seterrorhandler(r.oldHandler)
-    end
     -- the player's own state comes back; an error here goes into the list too ("end"), the summary
     -- must not say "no errors" over a half-restored screen
+    local function AddEnd(err)
+      local msg = tostring(err)
+      local e = r.seen[msg]
+      if not e then
+        e = { msg = msg, steps = {}, named = {} }
+        r.seen[msg] = e
+        r.errors[#r.errors + 1] = e
+      end
+      if not e.named["end"] then e.named["end"] = true; e.steps[#e.steps + 1] = "end" end
+    end
+    r.endErrors = AddEnd -- for our handler: errors in scripts the restore runs (OnShow)
     local function Try(f, ...)
       local ok, err = pcall(f, ...)
-      if not ok then
-        local msg = tostring(err)
-        local e = r.seen[msg]
-        if not e then
-          e = { msg = msg, steps = {}, named = {} }
-          r.seen[msg] = e
-          r.errors[#r.errors + 1] = e
-        end
-        if not e.named["end"] then e.named["end"] = true; e.steps[#e.steps + 1] = "end" end
-      end
+      if not ok then AddEnd(err) end
     end
     Try(Tidy)
-    Try(Restore, db, db.selftestBackup)
-    db.selftestBackup = nil
+    -- a failed restore keeps the backup: the next login or /reload tries again
+    local restored = pcall(Restore, db, db.selftestBackup)
+    if restored then db.selftestBackup = nil else Try(Restore, db, db.selftestBackup) end
     if keepWindow then r.window = true end
     if ns.OptionsShown and ns.OptionsShown() ~= r.window then Try(ns.ToggleOptions, r.window) end
     -- the combat text box was open before the test: open again (never in recording mode)
     if r.mover and r.window and ns.ToggleTextMover then Try(ns.ToggleTextMover, true) end
     Try(Draw)
+    -- errors from scripts the restore ran (the window's OnShow) still came to our handler; now
+    -- the handler from before the test comes back, only if ours is still the current one (an
+    -- addon that set its own during the test keeps it)
+    r.closing = true
+    if r.oldHandler and seterrorhandler and geterrorhandler and geterrorhandler() == r.handler then
+      seterrorhandler(r.oldHandler)
+    end
+    -- the first failed step with its stack goes to BugSack (the chat lines carry no stack)
+    if r.stack and r.oldHandler then pcall(r.oldHandler, r.stack) end
     if r.blockEvents then timer:UnregisterAllEvents() end
     local done, total = r.i - 1, #r.steps
     if not stopped then done = total end
@@ -274,14 +292,15 @@ do
     Restore(db, db.selftestBackup)
     if ns.OptionsShown and ns.OptionsShown() then pcall(ns.ToggleOptions, false) end
     ns.inStep = true -- what a step does is not the player's action (see ns.PlayerAction)
-    ok, err = pcall(step.fn, db)
+    -- xpcall: the first error keeps its stack, handed to BugSack at the end
+    ok, err = xpcall(function() return step.fn(db) end, Stack)
     ns.inStep = false
-    if not ok then Note(err) end
+    if not ok then Note(err, nil, lastStack) end
     ns.Validate(db)
     ok, err = pcall(Draw)
     if not ok then Note(err) end
     if ns.RefreshOptions then
-      ok, err = pcall(ns.RefreshOptions)
+      ok, err = pcall(ns.RefreshOptions, true)
       if not ok then Note(err) end
     end
     ns.quiet = false
@@ -290,7 +309,7 @@ do
   end
 
   timer:SetScript("OnEvent", function(_, _, addon, what)
-    if run and addon == "VertiCrop" then Note("blocked: " .. tostring(what)) end
+    if run and addon == ADDON then Note("blocked: " .. tostring(what)) end
   end)
 
   timer:SetScript("OnUpdate", function(self, elapsed)
@@ -325,14 +344,16 @@ do
     if geterrorhandler and seterrorhandler then
       local old = geterrorhandler()
       run.oldHandler = old
+      local this = run
       -- after the test (if another addon wrapped this handler) it only passes errors on
       run.handler = function(e, ...)
         -- our files, or Blizzard code tainted by us (secret values); not another addon's error
         -- that only names one of our frames
         local s = tostring(e)
-        if run and (s:find("AddOns[/\\]VertiCrop[/\\]") or s:find("'VertiCrop'", 1, true)) then
-          return Note(e)
-        end
+        local mine = s:find(OURS) or s:find("'" .. ADDON .. "'", 1, true)
+        if mine and run then return Note(e) end
+        -- while Finish restores the player's state (run is already nil)
+        if mine and this.endErrors and not this.closing then return this.endErrors(e) end
         if old then return old(e, ...) end
       end
       seterrorhandler(run.handler)
