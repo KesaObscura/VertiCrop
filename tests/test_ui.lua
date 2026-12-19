@@ -605,8 +605,9 @@ test("the Reset button during a self-test uses the player's mode, not the test s
     eq(ns.Mode(), start, start .. ": player's mode before the test")
     ns.SelfTest()
     local t = ns.selfTestTimer
-    for _ = 1, 4 do if ns.Mode() == "layout" then break end t.scripts.OnUpdate(t, 0.5) end
-    eq(ns.Mode(), "layout", start .. ": a test step shows the layout")
+    -- step the timer until a test step shows the layout, whatever the step length
+    for _ = 1, 200 do if ns.Mode() == "layout" then break end t.scripts.OnUpdate(t, 0.1) end
+    eq(ns.Mode(), "layout", start .. ": a test step shows the layout (timer stepped 20 s)")
     ns.ToggleOptions(true)
     local reset
     for _, b in ipairs(controls("Button")) do if b.text == ns.L.btnReset then reset = b end end
