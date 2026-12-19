@@ -762,6 +762,14 @@ test("during a self-test the options key and Move... do what the player sees, no
   ok(stepUntilWindow(ns), "a step shows the window")
   VertiCrop_OpenOptions()
   ok(not ns.SelfTestRunning() and not ns.OptionsShown(), "the key closed it")
+  -- the addon menu's left click does the same
+  ns = M.load({ db = { seen = true, news = "1.5" }, compartment = true })
+  ns.ToggleOptions(true)
+  ns.SelfTest()
+  ns.selfTestTimer.scripts.OnUpdate(ns.selfTestTimer, 0.5)
+  ok(not ns.OptionsShown(), "menu: a step hid the window")
+  VertiCrop_OnCompartmentClick(nil, { buttonName = "LeftButton" })
+  ok(not ns.SelfTestRunning() and ns.OptionsShown(), "menu: the click opened it")
   -- box open before the test, hidden by a step: Move... opens it
   ns = M.load({ db = { seen = true, news = "1.5" } })
   ns.ToggleOptions(true); ns.ToggleTextMover(true)

@@ -95,7 +95,8 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
   (a toggle would flip the state of before the test). It does not
   start in recording mode (`L.stRecFirst`). The window is built (hidden, `ns.BuildOptions`) before
   step 1 and every step refreshes it in its own state (`ns.RefreshOptions(true)`; for the player a
-  hidden window waits for OnShow); a failed refresh never leaves `refreshing` set. Errors are grouped
+  hidden window waits for OnShow); a failed refresh never leaves `refreshing` set and carries the
+  failing line's stack after its message (the self-test shows the first line, keeps the stack). Errors are grouped
   by message with their steps (at most 10 lines); errors while the player's state comes back are
   "end", also from scripts the restore runs (our handler stays until the restore is done); a failed
   restore keeps `selftestBackup`; the first failed step's stack goes to the old handler (BugSack)

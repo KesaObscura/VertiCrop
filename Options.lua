@@ -149,10 +149,15 @@ end
 local Refresh
 function ns.RefreshOptions(force)
   if not built or not ns.db or not (force or win:IsShown()) then return end
-  -- an error must not leave the controls deaf (they ignore input while refreshing)
-  local ok, err = pcall(Refresh)
+  -- an error must not leave the controls deaf (they ignore input while refreshing); it goes on
+  -- with the stack of the line that failed (the re-raise would start the stack here)
+  local stack
+  local ok, err = xpcall(Refresh, function(e)
+    stack = debugstack and debugstack(2) or nil
+    return e
+  end)
   refreshing = false
-  if not ok then error(err, 0) end
+  if not ok then error(stack and (tostring(err) .. "\n" .. stack) or err, 0) end
 end
 function Refresh()
   local d = ns.db
@@ -512,12 +517,12 @@ end
 
 function ns.OptionsShown() return win and win:IsShown() or false end
 
--- show = true opens, false closes, nil toggles
 -- built and hidden (the self-test refreshes it in every step)
 function ns.BuildOptions()
   if not built then Build() end
 end
 
+-- show = true opens, false closes, nil toggles
 function ns.ToggleOptions(show)
   -- a build that failed on some client gives its error at every click (built again, not a
   -- silent dead button); it must not break the overlay

@@ -466,9 +466,11 @@ test("the error handler knows the addon by its folder name (a copy unpacked as V
   ns.SelfTest()
   handler("Interface/AddOns/VertiCrop-main/Core.lua:5: ours broke")
   handler("Interface/AddOns/Other/Other.lua:5: theirs broke")
+  handler("Interface/AddOns/Blizzard_CombatText/x.lua:1: secret number tainted by 'VertiCrop-main'")
   M.fire("ADDON_ACTION_BLOCKED", "VertiCrop-main", "Frame:Show()")
   drive(ns)
   ok(printed("ours broke"), "our error in the list")
+  ok(printed("tainted by 'VertiCrop-main'"), "our taint by the folder name")
   ok(printed("blocked: Frame:Show()"), "our blocked action")
   eq(#passed, 1, "the other addon's error passed on")
   _G.geterrorhandler, _G.seterrorhandler = nil, nil
@@ -496,7 +498,33 @@ test("a backup that cannot be restored at login is dropped, the loading screen g
   ns.db.selftestBackup = { aspect = "9x16" } -- as left by a test cut off by a crash
   local real = ns.Validate
   ns.Validate = function() error("validate broke") end
+  local before = #M.printed
   ok(pcall(ns.SelfTestRecover, false), "no error at the loading screen")
   ns.Validate = real
   eq(ns.db.selftestBackup, nil)
+  eq(#M.printed, before, "no 'your settings are back' when they are not")
+end)
+
+test("a window refresh error keeps the stack of the failing line; the chat shows only its message", function()
+  local handler
+  local got = {}
+  local ns = M.load()
+  _G.geterrorhandler = function() return handler or function(e) got[#got + 1] = e end end
+  _G.seterrorhandler = function(h) handler = h end
+  _G.debugstack = function() return "<refresh stack>" end
+  local real = ns.KeyName
+  ns.KeyName = function(b) -- only in the window refresh (16:9 steps), not in the key names step
+    if ns.db.aspect == "16x9" then error("refresh broke") end
+    return real(b)
+  end
+  ns.SelfTest()
+  drive(ns)
+  ns.KeyName = real
+  _G.debugstack = nil
+  for _, l in ipairs(M.printed) do ok(not l:find("<refresh stack>", 1, true), "no stack in chat: " .. l) end
+  ok(printed("refresh broke"), "named in chat")
+  local found
+  for _, e in ipairs(got) do if e:find("<refresh stack>", 1, true) then found = true end end
+  ok(found, "the stack reached BugSack: " .. table.concat(got, " | "))
+  _G.geterrorhandler, _G.seterrorhandler = nil, nil
 end)

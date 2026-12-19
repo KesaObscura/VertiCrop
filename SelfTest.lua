@@ -164,6 +164,9 @@ do
     local step = run.steps[run.i]
     local name = where or (step and step.name) or "start"
     msg = tostring(msg)
+    -- an error that carries its stack (the window refresh): the first line for the chat
+    local first, rest = msg:match("^([^\n]*)\n(.+)$")
+    if first then msg, stack = first, stack or rest end
     local e = run.seen[msg]
     if not e then
       e = { msg = msg, steps = {}, named = {} }
@@ -380,11 +383,11 @@ do
     local db = ns.db
     if run or not db or type(db.selftestBackup) ~= "table" then return end
     -- a backup that cannot be restored must not break every loading screen: dropped then
-    pcall(Restore, db, db.selftestBackup)
+    local restored = pcall(Restore, db, db.selftestBackup)
     db.selftestBackup = nil
     if not reloading then db.enabled, db.rec = false, false end
     pcall(Draw)
-    ns.Say(L.stCut)
+    if restored then ns.Say(L.stCut) end -- "your settings are back" only when they are
   end
 
 end
