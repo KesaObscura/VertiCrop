@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "1.6.7"
+ns.VERSION = "1.6.8"
 ns.NAME = "|cff5be37dVertiCrop|r" -- the green of the icon and of the TOC title
 local PREFIX = ns.NAME .. ": "
 local floor, max, min = math.floor, math.max, math.min
@@ -221,7 +221,14 @@ local function Pct(v, total)
   return math.ceil(v / total * 1000 - 1e-6) / 10 + 0 -- + 0: no "-0.0" for a 0 px margin
 end
 ns.Pct = Pct
-function ns.CropEditorText()
+-- shown numbers take the decimal comma where the language writes one (tipBox already says
+-- "19,5:9" there); the copy line keeps points (plain = true): it is pasted into other programs
+local COMMA = { deDE = true, esES = true, frFR = true, ruRU = true, ptBR = true }
+local function Shown(text, plain)
+  if plain or not COMMA[ns.lang] or not text then return text end
+  return (text:gsub("(%d)%.(%d)", "%1,%2"))
+end
+function ns.CropEditorText(plain)
   local physW, physH = ns.PhysicalSize()
   local w, h, left, right, top, bottom = ns.CropPixels(ns.db, physW, physH)
   if not w then return nil end
@@ -230,8 +237,10 @@ function ns.CropEditorText()
   if top + bottom > 0 then parts[#parts + 1] = L.cropPctTB:format(Pct(top, physH), Pct(bottom, physH)) end
   if #parts == 0 then parts[1] = L.cropPctLR:format(0, 0) end
   local stretch, ow, oh = ns.CropStretch(ns.db, physW, physH)
-  local text = L.cropEditor:format(table.concat(parts, "; "), stretch, ow, oh)
-  if stretch >= SOFT then return text, L.cropSoft:format(stretch) end
+  -- rounded up to 0.01, like the percentages: ×1.33 on 1440p would leave black edges (1915 px)
+  local scale = math.ceil(stretch * 100 - 1e-6) / 100
+  local text = Shown(L.cropEditor:format(table.concat(parts, "; "), scale, ow, oh), plain)
+  if stretch >= SOFT then return text, Shown(L.cropSoft:format(stretch), plain) end
   return text
 end
 
@@ -242,7 +251,6 @@ local overlay = CreateFrame("Frame", "VertiCropOverlay", UIParent)
 overlay:SetAllPoints(UIParent)
 overlay:SetFrameStrata("DIALOG")
 overlay:Hide()
-ns.overlay = overlay
 
 local LAYERS = { mask = "BACKGROUND", zone = "BORDER", shadow = "BORDER", shadowGrid = "BORDER", edge = "ARTWORK",
   grid = "ARTWORK", box = "ARTWORK", border = "OVERLAY" }
@@ -482,15 +490,25 @@ function ns.SayRecHow()
   end
 end
 
+-- the player's own action during a self-test ends the test first (their settings come back, then
+-- the action applies), like Reset; what a test step itself does is not ended (ns.inStep)
+-- keepWindow: the action came from the settings window, which stays open
+function ns.PlayerAction(keepWindow)
+  if ns.SelfTestRunning and ns.SelfTestRunning() and not ns.inStep then ns.SelfTest(true, keepWindow) end
+end
+
 function VertiCrop_Toggle()
+  ns.PlayerAction()
   ns.Set("enabled", not ns.db.enabled)
-  -- with recording mode still set the overlay comes back as the clean recording frame
-  Say(ns.Mode() == "rec" and L.msgRecOn or ns.db.enabled and L.msgOn or L.msgOff)
+  -- with recording mode still set the overlay comes back as the clean recording frame: say how
+  -- to end it, as the recording key and the window do
+  if ns.Mode() == "rec" then ns.SayRecHow() else Say(ns.db.enabled and L.msgOn or L.msgOff) end
 end
 
 -- the recording key is "clean frame on / everything off": it never shows the zones, neither when
 -- it starts (also with the overlay hidden) nor when it ends (the end of a clip, Save Replay)
 function VertiCrop_ToggleRec()
+  ns.PlayerAction()
   if ns.db.enabled and ns.db.rec then
     ns.db.rec = false
     ns.Set("enabled", false)
@@ -503,7 +521,11 @@ end
 
 -- the key and /vcrop opt open and close the window, like the minimap menu
 function VertiCrop_OpenOptions()
-  if ns.ToggleOptions then ns.ToggleOptions() end
+  -- what the player sees decides open or close: ending a self-test first puts back the window of
+  -- before the test, a plain toggle would then flip that one
+  local want = not (ns.OptionsShown and ns.OptionsShown())
+  ns.PlayerAction() -- a self-test step would close the window the player just opened
+  if ns.ToggleOptions then ns.ToggleOptions(want) end
 end
 
 -- addon menu at the minimap: left click settings, right click overlay on/off
@@ -512,8 +534,8 @@ function VertiCrop_OnCompartmentClick(_, input)
   local button = type(input) == "table" and input.buttonName or input
   if button == "RightButton" then
     VertiCrop_Toggle()
-  elseif ns.ToggleOptions then
-    ns.ToggleOptions()
+  else
+    VertiCrop_OpenOptions()
   end
 end
 
@@ -572,6 +594,7 @@ SlashCmdList.VERTICROP = function(msg)
     -- /vcrop shorts, tiktok, reels, all: the platform, in 9:16 (zones exist only there)
     for _, p in ipairs(ns.PLATFORMS) do
       if cmd == p.id then
+        ns.PlayerAction()
         ns.LayoutView()
         ns.db.aspect = "9x16"
         ns.Set("platform", p.id)
@@ -581,6 +604,7 @@ SlashCmdList.VERTICROP = function(msg)
     end
     for _, a in ipairs(ns.ASPECTS) do
       if cmd == a.short then
+        ns.PlayerAction()
         ns.LayoutView()
         ns.Set("aspect", a.id)
         Say(L.msgFormat:format(a.short))
@@ -602,7 +626,23 @@ for _, e in ipairs({ "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED" }) do
 end
 local NEWS = "1.5" -- the last version with news worth one chat line for players who update
 local saved, entered
+
+-- size and scale changes come as two events plus UIParent's OnSizeChanged, and a dragged window
+-- border fires many of them: one render on the next frame for all of them
+local renderSoon = CreateFrame("Frame")
+renderSoon:Hide()
+renderSoon:SetScript("OnUpdate", function(self)
+  self:Hide()
+  ns.Render()
+end)
+function ns.RenderSoon() renderSoon:Show() end
+ns.renderSoon = renderSoon
+
 events:SetScript("OnEvent", function(_, event, arg1, arg2)
+  if event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED" then
+    ns.RenderSoon()
+    return
+  end
   if event == "ADDON_LOADED" then
     if arg1 ~= ADDON then return end
     VertiCropDB = Validate(type(VertiCropDB) == "table" and VertiCropDB or {})
@@ -641,11 +681,15 @@ local lastW, lastH
 local sizeWatch = CreateFrame("Frame")
 sizeWatch:Hide()
 local waited = 0
+-- the chat line after a size change (its own function: the self-test builds it too)
+function ns.SizeLine(w, h)
+  return L.msgSize:format(w, h) .. SEP .. ns.CropText():gsub("\n", " | ")
+end
 function ns.CheckSize()
   local w, h = ns.PhysicalSize()
   if not w then return end -- old clients: no pixel size, no crop values
   if lastW and (w ~= lastW or h ~= lastH) and ns.db and ns.db.enabled then
-    Say(L.msgSize:format(w, h) .. SEP .. ns.CropText():gsub("\n", " | "))
+    Say(ns.SizeLine(w, h))
   end
   lastW, lastH = w, h
 end
@@ -670,6 +714,6 @@ events:HookScript("OnEvent", function(_, event)
   end
 end)
 UIParent:HookScript("OnSizeChanged", function()
-  ns.Render()
+  ns.RenderSoon()
   ns.SizeChanged()
 end)

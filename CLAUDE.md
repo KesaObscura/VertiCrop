@@ -19,7 +19,11 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
   setting gets a step in `SelfTest.lua` (`KEYS` and a step) or goes into `SKIP` with a reason; a
   test checks every `ns.DEFAULTS` key. New windows, boxes and texts built on demand get a step too.
   Every release is tested with it out of combat and in combat.
-- **Run the tests after every change:** `lua5.1 tests/run.lua` must end with `0 failed`.
+- **Run the tests after every change:** `lua5.1 tests/run.lua` must end with `0 failed`. GitHub Actions
+  (`.github/workflows/test.yml`) runs them on every PR. `tests/run.lua` must list every `tests/test_*.lua`
+  (a test checks it); the zip lists in `.pkgmeta` and the command below must match (a test checks it).
+  `tests/templates.sig` is the geometry of `docs/templates`: when zones or the box change, rerun
+  `tools/templates.py` and update it.
 - **After every change, bump the version** (`VertiCrop.toc`, `ns.VERSION` in `Core.lua`, a new
   `**VertiCrop X.Y.Z**` block on top of `CHANGELOG.md`; a test checks they match) **and hand the
   owner a test zip** built from the committed state:
@@ -76,12 +80,30 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
   only shifted as a whole by a looping Translation animation (offset from the game's start to
   `ctX`/`ctY`, shares of the window) and raised with `SetFrameStrata("HIGH")`. The mover box's top
   edge is the start point; the real text follows it during the drag. The mock records every field
-  write (`M.ctWrites`, must stay empty). Target text (over enemies) is drawn by the engine and is
+  write and every changing method call on CombatText (`M.ctWrites`, must stay empty); its
+  `hooksecurefunc` and `HideUIPanel` raise errors, and a static test scans the code for them. Target text (over enemies) is drawn by the engine and is
   not moved.
 - Self-test (`SelfTest.lua`): the steps run with `ns.quiet` (no chat lines from `ns.Say`, so every
   addon chat line goes through `ns.Say`); a test cut off by /reload or logout is restored by
   `ns.SelfTestRecover`, called from Core's first PLAYER_ENTERING_WORLD after enabled/rec are set
-  (one handler: the game gives no fixed order between frames); Reset ends a running test first.
+  (one handler: the game gives no fixed order between frames); Reset (already its first click) ends
+  a running test first, and so does every own action of the player (`ns.PlayerAction`:
+  overlay/recording/options keys, the addon menu, window changes, "Move...", `/vcrop
+  <platform|format>`; not what a step does, `ns.inStep`); from the window the window stays open
+  (every step closes it, so anything the player opens during a test would vanish). The options
+  key, the addon menu and "Move..." read what the player sees before ending the test and set that
+  (a toggle would flip the state of before the test). It does not
+  start in recording mode (`L.stRecFirst`). The window is built (hidden, `ns.BuildOptions`) before
+  step 1 and every step refreshes it in its own state (`ns.RefreshOptions(true)`; for the player a
+  hidden window waits for OnShow); a failed refresh never leaves `refreshing` set and carries the
+  failing line's stack after its message (the self-test shows the first line, keeps the stack). Errors are grouped
+  by message with their steps (at most 10 lines); errors while the player's state comes back are
+  "end", also from scripts the restore runs (our handler stays until the restore is done); a failed
+  restore keeps `selftestBackup`; the first failed step's stack goes to the old handler (BugSack)
+  at the end; ADDON_ACTION_BLOCKED/FORBIDDEN naming the addon are noted; the error handler keeps
+  only our files' errors (folder name from `...`) and "tainted by 'VertiCrop'". `tests/run.lua`
+  records every global written by addon code in any test and fails on one outside
+  `T.ALLOWED_GLOBALS`.
 - At login `enabled` and `rec` are set off (ADDON_LOADED); after a /reload
   (PLAYER_ENTERING_WORLD isReloadingUi) they come back. Reset keeps
   `enabled`, `seen`, `news` and `pos`, and `rec` when the overlay is shown (no zones in a running clip). Chat lines come after the loading screen: msgFirst on a new
@@ -114,7 +136,12 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
   sit on a child frame scaled 1.25: their offsets are divided by `LABEL_SCALE`.
 - Words: Russian and French name the safe box "область" / "zone sûre"; "рамка" / "cadre" /
   "Rahmen" / "moldura" is the crop frame only; the combat text box is "окошко" / "Feld" / "boîte"
-  / "janela" / "示例窗口" or has no noun ("Combat text starts here").
+  / "janela" / "示例窗口" or has no noun ("Combat text starts here"); the copy box is "поле" /
+  "Eingabefeld" / "case" / "campo de texto" (pt and es; never the safe box's or the combat text box's noun).
+- Shown numbers (crop tooltip, `/vcrop px`, the soft-clip line) take the decimal comma in de/es/fr/
+  ru/pt (`Shown` in Core); the copy line keeps points (`ns.CropEditorText(true)`): it is pasted
+  into other programs. Percent: a space before % in de/es/fr/ru ("34,2 %"), none in en/ko/pt/zh
+  ("34.2%"); a test keeps optAlpha, cropPct and tipAlpha in one style a language.
 - Texts use only characters the game fonts draw: no "→" (a box in the Latin font), menu
   paths with ">"; a test checks Locale.lua.
 - `docs/templates/*.png` (editor templates) come from `tools/templates.py`, which reads the

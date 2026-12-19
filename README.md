@@ -14,8 +14,8 @@ out in the editor that the important part ended up under the like button.
 
 One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Cataclysm
 Classic, Mists of Pandaria Classic and WoW Forever**. 9 languages. Tested in game on WoW Forever,
-Classic Era, TBC Anniversary and Mists of Pandaria Classic; on Retail, tell us how it works for
-you.
+Classic Era, TBC Anniversary and Mists of Pandaria Classic; Retail, Wrath and Cataclysm Classic are
+not confirmed yet, tell us how it works for you.
 
 *Also from the author, for WoW Forever players: [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever)
 (never waste a mana potion), [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever)
@@ -31,7 +31,7 @@ you.
 
 - **9:16 crop frame** in the middle of the screen, full screen height. Also **4:5** (Instagram feed),
   **1:1** and **16:9** for ultrawide screens (21:9, 32:9).
-- **Darkened outside** (0–100 %), so you see at once what stays in the video.
+- **Darkened outside** (0–100%), so you see at once what stays in the video.
 - **Dead zones** (red): the safe-zone margins of YouTube Shorts, TikTok, Instagram Reels, or **All** (the largest margin
   of every side), with names on them.
 - **Safe box** (yellow): keep what matters inside it and it stays visible even with long
@@ -96,7 +96,7 @@ and the apps change their layout from time to time. Check your video in the app 
 ## OBS and your editor: record WoW in 9:16 (vertical canvas, Aitum Vertical)
 
 - **Crop afterwards:** record the full screen with recording mode on, then crop in your editor
-  with the values from `/vcrop px`. The crop is centred, so a 9:16 project with "fill" gives the
+  with the values from `/vcrop px`. The crop is centered, so a 9:16 project with "fill" gives the
   same picture.
 - **Vertical canvas:** set the OBS canvas (or a second vertical canvas, for example with the
   Aitum Vertical plugin or the vertical output of newer OBS) to 1080×1920, add your game capture,
@@ -133,7 +133,7 @@ and the apps change their layout from time to time. Check your video in the app 
 
 - **Does the frame end up in my video?** Not inside the crop. In recording mode everything the
   addon draws sits outside the frame, and the crop cuts it away. If you also keep the full 16:9
-  recording or stream it, switch the overlay off with `/vcrop` (at 0 % darkening the thin border
+  recording or stream it, switch the overlay off with `/vcrop` (at 0% darkening the thin border
   still shows).
 - **How do I set up my WoW UI for TikTok, YouTube Shorts or Reels?** Show the overlay with `/vcrop` and pick the app with `/vcrop tiktok` (or `shorts`, `reels`, `all`). Red marks what the app covers, the yellow safe box what stays visible. Move your unit frames, cast bar and action bars into the yellow box with Edit Mode (Retail, WoW Forever) or your UI addon (Classic), then press the recording key.
 - **Does it change my UI?** No. It only draws on top of the screen; it never moves, hides or

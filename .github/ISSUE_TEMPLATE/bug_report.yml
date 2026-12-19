@@ -32,6 +32,12 @@ body:
     validations:
       required: true
   - type: textarea
+    id: selftest
+    attributes:
+      label: Lines of /vcrop selftest
+      description: Type /vcrop selftest in the game (about 18 seconds, your settings come back) and paste its chat lines here.
+      render: text
+  - type: textarea
     id: error
     attributes:
       label: Lua error

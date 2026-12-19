@@ -14,12 +14,15 @@ function methods:GetEffectiveScale()
   return (self.ownScale or 1) * (self.parent and self.parent:GetEffectiveScale() or 1)
 end
 function methods:SetScale(s) self.ownScale = s end
+-- the game marks a frame moved by the player as user placed (saved in its layout cache)
+function methods:StartMoving() self.userPlaced = true end
+function methods:SetUserPlaced(v) self.userPlaced = v end
 function methods:SetTextColor(r, g, b) self.textColor = { r, g, b } end
 for _, name in ipairs({ "SetClampedToScreen", "SetMovable", "RegisterForDrag",
-  "StartMoving", "StopMovingOrSizing", "SetJustifyH", "SetHitRectInsets", "SetPushedTexture",
+  "StopMovingOrSizing", "SetJustifyH", "SetHitRectInsets", "SetPushedTexture",
   "SetDisabledCheckedTexture", "SetBlendMode", "SetTexCoord", "SetOrientation", "SetValueStep",
   "SetObeyStepOnDrag", "SetThumbTexture", "EnableMouseWheel", "SetMotionScriptsWhileDisabled",
-  "SetAutoFocus", "SetFocus", "ClearFocus", "HighlightText", "SetDrawLayer", "SetUserPlaced", "SetAlpha", "SetNormalTexture", "SetCheckedTexture", "SetHighlightTexture", "SetTexture" }) do
+  "SetAutoFocus", "SetFocus", "ClearFocus", "HighlightText", "SetDrawLayer", "SetAlpha", "SetNormalTexture", "SetCheckedTexture", "SetHighlightTexture", "SetTexture" }) do
   methods[name] = noop
 end
 
@@ -98,6 +101,8 @@ function methods:RegisterEvent(e)
   if M.unknownEvents and M.unknownEvents[e] then error("unknown event " .. e) end
   self.events[e] = true
 end
+function methods:UnregisterEvent(e) self.events[e] = nil end
+function methods:UnregisterAllEvents() self.events = {} end
 function methods:EnableMouse(v) self.mouse = v end
 function methods:CreateTexture(_, layer)
   local t = new("Texture", self)
@@ -125,8 +130,16 @@ local function newAnimGroup(owner)
     g.anim = g.anim or a
     return a
   end
-  function g:Play() self.playing = true end
-  function g:Stop() self.playing = false end
+  -- like the client: a group takes its animations' offsets when it starts playing; a group that
+  -- already plays keeps the old ones (the addon has to Stop before SetOffset)
+  function g:Play()
+    if not self.playing then
+      self.applied = {}
+      for i, a in ipairs(self.anims) do self.applied[i] = { x = a.x, y = a.y } end
+    end
+    self.playing = true
+  end
+  function g:Stop() self.playing = false; self.applied = nil end
   return g
 end
 M.newAnimGroup = newAnimGroup
@@ -167,8 +180,10 @@ function M.reset(opts)
   opts = opts or {}
   M.all, M.printed = {}, {}
   M.unknownEvents = opts.unknownEvents
-  for _, k in ipairs({ "VertiCropDB", "VertiCropOverlay", "VertiCropOptions", "Settings",
-    "InterfaceOptions_AddCategory", "GetPhysicalScreenSize", "SettingsPanel" }) do
+  for _, k in ipairs({ "VertiCropDB", "VertiCropOverlay", "VertiCropOptions", "VertiCropCopy",
+    "VertiCropTextMover", "Settings", "InterfaceOptions_AddCategory", "GetPhysicalScreenSize",
+    "SettingsPanel", "InterfaceOptionsFrame", "GetBindingKey", "GetBindingText", "KEY_BUTTON4",
+    "geterrorhandler", "seterrorhandler", "AddonCompartmentFrame" }) do
     _G[k] = nil
   end
   _G.UIParent = new("Frame", nil, "UIParent")
@@ -201,9 +216,39 @@ function M.reset(opts)
         fields[k] = v
       end,
     })
+    -- methods that change Blizzard's frame or its scripts taint it as much as a field: recorded
+    -- too (only SetFrameStrata and CreateAnimationGroup are allowed, see TextMover.lua)
+    for _, m in ipairs({ "SetScript", "HookScript", "SetPoint", "ClearAllPoints", "SetAllPoints",
+      "RegisterEvent", "UnregisterEvent", "UnregisterAllEvents", "SetParent", "SetScale", "Show", "Hide",
+      "SetAlpha", "SetSize", "SetWidth", "SetHeight" }) do
+      fields[m] = function(self, ...)
+        M.ctWrites[#M.ctWrites + 1] = m .. "()"
+        if methods[m] then return methods[m](self, ...) end
+      end
+    end
+    -- Blizzard's own data table: a write into it is a Lua field of the frame too
+    local locs = fields.textLocations
+    fields.textLocations = setmetatable({}, {
+      __index = locs,
+      __newindex = function(_, k, v) M.ctWrites[#M.ctWrites + 1] = "textLocations." .. k; locs[k] = v end,
+    })
+  end
+  -- never hook Blizzard's CombatText, never close the game's options from addon code
+  _G.hooksecurefunc = function(t)
+    if t == _G.CombatText or t == _G.CombatTextMixin or type(t) == "string" then
+      error("VertiCrop must not hooksecurefunc Blizzard code")
+    end
+  end
+  _G.HideUIPanel = function() error("VertiCrop must not call HideUIPanel") end
+  if opts.gameOptions then
+    local panel = new("Frame", nil, opts.gameOptions)
+    panel.shown = opts.gameOptionsShown or false
+    panel.Hide = function() error("VertiCrop must not close " .. opts.gameOptions) end
+    panel.Close = panel.Hide
   end
   _G.GameTooltip = new("GameTooltip", nil, "GameTooltip")
-  function GameTooltip:SetOwner() end
+  -- like the client: a new owner starts an empty tooltip
+  function GameTooltip:SetOwner(owner) self.owner, self.text, self.lines = owner, nil, {} end
   function GameTooltip:AddDoubleLine(a, b) self.lines = self.lines or {}; self.lines[#self.lines + 1] = a .. "|" .. b end
   function GameTooltip:AddLine(t) self.lines = self.lines or {}; self.lines[#self.lines + 1] = t end
   _G.UISpecialFrames = {}
@@ -219,16 +264,17 @@ function M.reset(opts)
     _G.Settings = {
       RegisterCanvasLayoutCategory = function(panel, name) return { panel = panel, name = name } end,
       RegisterAddOnCategory = function(c) M.categories[#M.categories + 1] = c end,
+      CloseUI = function() error("VertiCrop must not close the game's options") end,
     }
   elseif opts.interfaceOptions then
     M.categories = {}
     _G.InterfaceOptions_AddCategory = function(p) M.categories[#M.categories + 1] = p end
   end
   _G.GetLocale = function() return opts.locale or "enUS" end
+  if opts.compartment then _G.AddonCompartmentFrame = {} end -- the minimap addon menu (Mainline)
   _G.CreateFrame = function(kind, name, parent) return new(kind, parent, name) end
   _G.print = function(...) M.printed[#M.printed + 1] = table.concat({ ... }, " ") end
   _G.InCombatLockdown = function() return false end
-  _G.HideUIPanel = function(f) f:Hide() end
 end
 
 -- load the addon like the client: files in TOC order with a shared namespace, then events
@@ -236,10 +282,10 @@ function M.load(opts)
   M.reset(opts)
   M.ns = {}
   for _, f in ipairs(M.tocFiles()) do
-    assert(loadfile(M.ROOT .. f))("VertiCrop", M.ns)
+    assert(loadfile(M.ROOT .. f))(opts and opts.folder or "VertiCrop", M.ns)
   end
   if opts and opts.db then _G.VertiCropDB = opts.db end
-  M.fire("ADDON_LOADED", "VertiCrop")
+  M.fire("ADDON_LOADED", opts and opts.folder or "VertiCrop")
   M.fire("PLAYER_LOGIN")
   -- isInitialLogin, isReloadingUi
   M.fire("PLAYER_ENTERING_WORLD", not (opts and opts.reload), opts and opts.reload or false)

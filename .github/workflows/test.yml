@@ -1,0 +1,20 @@
+# The headless tests (tests/run.lua) on every pull request and push to main, so a squash merge
+# shows a test result. Not part of the addon zip (.github is left out).
+name: tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lua 5.1
+        run: sudo apt-get update -q && sudo apt-get install -y -q lua5.1
+      - name: Syntax
+        run: for f in *.lua tests/*.lua tools/*.lua; do luac5.1 -p "$f"; done
+      - name: Tests
+        run: lua5.1 tests/run.lua

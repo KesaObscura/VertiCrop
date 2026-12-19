@@ -2,8 +2,10 @@
 -- with the step they came from (like /fmf selftest and /lbf selftest). The player's settings are
 -- kept aside and come back at the end, on "/vcrop selftest stop", and after a /reload or logout in
 -- the middle. Step names stay English: they go into bug reports.
-local _, ns = ...
+local ADDON, ns = ...
 local L = ns.L
+-- the folder name: also right for a copy unpacked as "VertiCrop-main"
+local OURS = "AddOns[/\\]" .. ADDON:gsub("%p", "%%%0") .. "[/\\]"
 
 do
   local STEP = 0.5 -- seconds per step: the overlay is drawn and the combat text shift applied
@@ -42,7 +44,11 @@ do
       add("aspect=" .. a.short, function(db) on(db) db.aspect = a.id end)
     end
     for _, p in ipairs(ns.PLATFORMS) do
-      add("platform=" .. p.id, function(db) on(db) db.aspect, db.platform = "9x16", p.id end)
+      -- zones, box and labels on: the player's own setting may have them off, then nothing is drawn
+      add("platform=" .. p.id, function(db)
+        on(db)
+        db.aspect, db.platform, db.zones, db.box, db.labels = "9x16", p.id, true, true, true
+      end)
     end
     for _, k in ipairs({ "zones", "box", "grid", "labels" }) do
       add(k .. " flipped", function(db) on(db) db.aspect = "9x16" db[k] = not db[k] end)
@@ -65,7 +71,11 @@ do
       add(v[1] .. "=" .. v[2], function(db) on(db) db.ctMove = true db[v[1]] = v[2] end)
     end
     add("ctMove off", function(db) on(db) ns.SetCombatTextMove(false) end)
-    add("combat text box", function(db) on(db) ns.ToggleTextMover(true) end)
+    add("combat text box and its tooltip", function(db)
+      on(db)
+      ns.ToggleTextMover(true)
+      if ns.TouchMoverTip then ns.TouchMoverTip() end
+    end)
     -- the settings window, every tooltip, the copy box
     add("settings window and tooltips", function(db)
       on(db)
@@ -101,12 +111,28 @@ do
         ns.CropEditorText()
       end
     end)
-    add("key names", function()
+    add("key names and the AddOns page text", function()
       ns.KeyLine("VERTICROP_TOGGLE")
       ns.KeyLine("VERTICROP_REC")
       ns.KeyLine("VERTICROP_OPTIONS")
+      ns.PanelText()
     end)
-    add("window size check", function(db) on(db) ns.CheckSize() end)
+    add("window size check and its chat line", function(db)
+      on(db)
+      ns.CheckSize()
+      local w, h = ns.PhysicalSize()
+      if w then ns.SizeLine(w, h) end
+    end)
+    -- the addon menu at the minimap (Retail, Forever): tooltip and both clicks
+    if _G.AddonCompartmentFrame then
+      add("addon menu: tooltip and clicks", function(db)
+        on(db)
+        VertiCrop_OnCompartmentEnter(nil, UIParent)
+        VertiCrop_OnCompartmentLeave()
+        VertiCrop_OnCompartmentClick(nil, { buttonName = "LeftButton" })
+        VertiCrop_OnCompartmentClick(nil, "RightButton")
+      end)
+    end
     -- where trouble is most likely: many things at once, at the ends of the ranges
     add("everything on, TikTok, darkest", function(db)
       on(db)
@@ -131,20 +157,59 @@ do
   timer:Hide()
   ns.selfTestTimer = timer
 
-  local function Note(msg)
+  -- one entry per error message with the steps it came from: a broken shared function (Render,
+  -- the window) gives one line, not one per step
+  local function Note(msg, where, stack)
     if not run then return end
     local step = run.steps[run.i]
-    local line = (step and step.name or "start") .. ": " .. tostring(msg)
-    if not run.seen[line] then
-      run.seen[line] = true
-      run.errors[#run.errors + 1] = line
+    local name = where or (step and step.name) or "start"
+    msg = tostring(msg)
+    -- an error that carries its stack (the window refresh): the first line for the chat
+    local first, rest = msg:match("^([^\n]*)\n(.+)$")
+    if first then msg, stack = first, rest end -- the embedded stack is the failing line's: it wins
+    local e = run.seen[msg]
+    if not e then
+      e = { msg = msg, steps = {}, named = {} }
+      run.seen[msg] = e
+      run.errors[#run.errors + 1] = e
+    end
+    if stack and not run.stack then run.stack = msg .. "\n" .. stack end
+    if not e.named[name] then
+      e.named[name] = true
+      e.steps[#e.steps + 1] = name
     end
   end
+
+  -- the message of a failed step with its stack (debugstack is missing on no client we know, but
+  -- the test must not depend on it)
+  local lastStack
+  local function Stack(e)
+    lastStack = debugstack and debugstack(2) or nil
+    return e
+  end
+
+  local MAX_LINES = 10 -- a flooded chat hides the header; the rest is counted
+  local function ErrorLines(errors)
+    local out = {}
+    for i, e in ipairs(errors) do
+      if i > MAX_LINES then
+        out[#out + 1] = ("... +%d"):format(#errors - MAX_LINES)
+        break
+      end
+      local names = {}
+      for j = 1, math.min(3, #e.steps) do names[j] = e.steps[j] end
+      local where = table.concat(names, ", ")
+      if #e.steps > 3 then where = where .. (" +%d"):format(#e.steps - 3) end
+      out[#out + 1] = where .. ": " .. e.msg
+    end
+    return out
+  end
+  ns.SelfTestErrorLines = ErrorLines
 
   -- the window and the combat text box belong to single steps
   local function Tidy()
     if ns.TextMoverShown and ns.TextMoverShown() then ns.ToggleTextMover(false) end
-    if _G.VertiCropCopy then VertiCropCopy:Hide() end
+    if ns.HideCopy then ns.HideCopy() end
   end
 
   local function Draw()
@@ -152,25 +217,51 @@ do
     if ns.ApplyCombatText then ns.ApplyCombatText() end
   end
 
-  local function Finish(stopped)
+  local function Finish(stopped, keepWindow)
     local db = ns.db
     -- the test ends here whatever fails below: never "already running" without a timer
     local r = run
     run = nil
     ns.quiet = false
     timer:Hide()
-    -- the handler from before the test comes back only if ours is still the current one: an addon
-    -- that set its own during the test keeps it
+    -- the player's own state comes back; an error here goes into the list too ("end"), the summary
+    -- must not say "no errors" over a half-restored screen
+    local function AddEnd(err)
+      local msg = tostring(err)
+      local first, rest = msg:match("^([^\n]*)\n(.+)$") -- the chat gets the message, BugSack the stack
+      if first then msg = first; r.stack = r.stack or (first .. "\n" .. rest) end
+      local e = r.seen[msg]
+      if not e then
+        e = { msg = msg, steps = {}, named = {} }
+        r.seen[msg] = e
+        r.errors[#r.errors + 1] = e
+      end
+      if not e.named["end"] then e.named["end"] = true; e.steps[#e.steps + 1] = "end" end
+    end
+    r.endErrors = AddEnd -- for our handler: errors in scripts the restore runs (OnShow)
+    local function Try(f, ...)
+      local ok, err = pcall(f, ...)
+      if not ok then AddEnd(err) end
+    end
+    Try(Tidy)
+    -- a failed restore keeps the backup: the next login or /reload tries again
+    local restored = pcall(Restore, db, db.selftestBackup)
+    if restored then db.selftestBackup = nil else Try(Restore, db, db.selftestBackup) end
+    if keepWindow then r.window = true end
+    if ns.OptionsShown and ns.OptionsShown() ~= r.window then Try(ns.ToggleOptions, r.window) end
+    -- the combat text box was open before the test: open again (never in recording mode)
+    if r.mover and r.window and ns.ToggleTextMover then Try(ns.ToggleTextMover, true) end
+    Try(Draw)
+    -- errors from scripts the restore ran (the window's OnShow) still came to our handler; now
+    -- the handler from before the test comes back, only if ours is still the current one (an
+    -- addon that set its own during the test keeps it)
+    r.closing = true
     if r.oldHandler and seterrorhandler and geterrorhandler and geterrorhandler() == r.handler then
       seterrorhandler(r.oldHandler)
     end
-    pcall(Tidy)
-    Restore(db, db.selftestBackup)
-    db.selftestBackup = nil
-    if ns.OptionsShown and ns.OptionsShown() ~= r.window then pcall(ns.ToggleOptions, r.window) end
-    -- the combat text box was open before the test: open again (never in recording mode)
-    if r.mover and r.window and ns.ToggleTextMover then pcall(ns.ToggleTextMover, true) end
-    pcall(Draw)
+    -- the first failed step with its stack goes to BugSack (the chat lines carry no stack)
+    if r.stack and r.oldHandler then pcall(r.oldHandler, r.stack) end
+    if r.blockEvents then timer:UnregisterAllEvents() end
     local done, total = r.i - 1, #r.steps
     if not stopped then done = total end
     local where = r.combat and L.stCombat or L.stNoCombat
@@ -183,7 +274,7 @@ do
     end
     if #errors > 0 then
       ns.Say(L.stErrors)
-      for _, e in ipairs(errors) do print(e) end
+      for _, line in ipairs(ErrorLines(errors)) do print(line) end
     end
   end
 
@@ -205,19 +296,26 @@ do
     if not ok then Note(err) end
     Restore(db, db.selftestBackup)
     if ns.OptionsShown and ns.OptionsShown() then pcall(ns.ToggleOptions, false) end
-    ok, err = pcall(step.fn, db)
-    if not ok then Note(err) end
+    ns.inStep = true -- what a step does is not the player's action (see ns.PlayerAction)
+    -- xpcall: the first error keeps its stack, handed to BugSack at the end
+    ok, err = xpcall(function() return step.fn(db) end, Stack)
+    ns.inStep = false
+    if not ok then Note(err, nil, lastStack) end
     ns.Validate(db)
     ok, err = pcall(Draw)
     if not ok then Note(err) end
     if ns.RefreshOptions then
-      ok, err = pcall(ns.RefreshOptions)
+      ok, err = pcall(ns.RefreshOptions, true)
       if not ok then Note(err) end
     end
     ns.quiet = false
     run.wait = 0
     timer:Show()
   end
+
+  timer:SetScript("OnEvent", function(_, _, addon, what)
+    if run and addon == ADDON then Note("blocked: " .. tostring(what)) end
+  end)
 
   timer:SetScript("OnUpdate", function(self, elapsed)
     if not run then self:Hide() return end
@@ -231,12 +329,15 @@ do
 
   function ns.SelfTestRunning() return run ~= nil end
 
-  function ns.SelfTest(stop)
+  -- keepWindow: the player stopped it from the settings window, which stays open
+  function ns.SelfTest(stop, keepWindow)
     if stop then
-      if run then Finish(true) else ns.Say(L.stNotRunning) end
+      if run then Finish(true, keepWindow) else ns.Say(L.stNotRunning) end
       return
     end
     if run then ns.Say(L.stRunning) return end
+    -- the steps show zones, the windows and the combat text box: not in a running clip
+    if ns.Mode() == "rec" then ns.Say(L.stRecFirst) return end
     local db = ns.db
     db.selftestBackup = Save(db)
     run = { steps = Steps(), i = 0, errors = {}, seen = {}, time = 0, wait = 0,
@@ -248,12 +349,30 @@ do
     if geterrorhandler and seterrorhandler then
       local old = geterrorhandler()
       run.oldHandler = old
+      local this = run
       -- after the test (if another addon wrapped this handler) it only passes errors on
       run.handler = function(e, ...)
-        if run and tostring(e):find("VertiCrop", 1, true) then return Note(e) end
+        -- our files, or Blizzard code tainted by us (secret values); not another addon's error
+        -- that only names one of our frames
+        local s = tostring(e)
+        local mine = s:find(OURS) or s:find("'" .. ADDON .. "'", 1, true)
+        -- the erroring code is still on the stack here (that is how BugSack gets it)
+        if mine and run then return Note(e, nil, debugstack and debugstack(2) or nil) end
+        -- while Finish restores the player's state (run is already nil)
+        if mine and this.endErrors and not this.closing then return this.endErrors(e) end
         if old then return old(e, ...) end
       end
       seterrorhandler(run.handler)
+    end
+    -- an action the game blocked comes as an event, not as a Lua error
+    for _, ev in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do
+      if pcall(timer.RegisterEvent, timer, ev) then run.blockEvents = true end
+    end
+    -- the window built (hidden) before step 1: every step refreshes it in its own state, also on
+    -- the first test after login
+    if ns.BuildOptions then
+      local ok, err = pcall(ns.BuildOptions)
+      if not ok then Note(err, "build") end
     end
     ns.Say(L.stStart:format(#run.steps, math.ceil(#run.steps * STEP)))
     Next()
@@ -265,11 +384,12 @@ do
   function ns.SelfTestRecover(reloading)
     local db = ns.db
     if run or not db or type(db.selftestBackup) ~= "table" then return end
-    Restore(db, db.selftestBackup)
+    -- a backup that cannot be restored must not break every loading screen: dropped then
+    local restored = pcall(Restore, db, db.selftestBackup)
     db.selftestBackup = nil
     if not reloading then db.enabled, db.rec = false, false end
     pcall(Draw)
-    ns.Say(L.stCut)
+    if restored then ns.Say(L.stCut) end -- "your settings are back" only when they are
   end
 
 end
