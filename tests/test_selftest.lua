@@ -229,12 +229,43 @@ test("the mode row step runs without error and leaves no recording mode behind",
 end)
 
 test("Chinese joins two sentences without a space, the others with one", function()
-  _G.AddonCompartmentFrame = {}
-  local ns = M.load({ locale = "zhCN", off = true })
+  local ns = M.load({ locale = "zhCN", off = true, compartment = true })
   eq(ns.SEP, "")
   ok(M.printed[1]:find(ns.L.msgFirst .. ns.L.msgMenu, 1, true), M.printed[1])
   ns.SayRecHow()
   ok(M.printed[#M.printed]:find(ns.L.msgRecOn .. ns.L.msgRecNoKey, 1, true), M.printed[#M.printed])
-  _G.AddonCompartmentFrame = nil
   eq(M.load().SEP, " ")
+end)
+
+test("the low-resolution warning stays out of the self-test, also on a laptop screen", function()
+  local ns = M.load({ off = true, phys = { 1366, 768 } })
+  M.printed = {}
+  ns.SelfTest()
+  drive(ns)
+  ok(not printed(ns.L.cropSoft:format(2.5)), table.concat(M.printed, "\n"))
+  -- outside the test it comes, once
+  ns.Set("enabled", false); ns.Set("enabled", true)
+  ok(printed(ns.L.cropSoft:format(2.5)), "said outside the test")
+end)
+
+-- CLAUDE.md: every setting gets a step; a key only in KEYS would never be tried in game
+test("every self-test setting is changed by at least one step", function()
+  local ns = M.load()
+  local flipped = { aspect = "1x1", platform = "reels", alpha = 35, ctX = 0.2, ctY = 0.3 }
+  local changed = {}
+  for _, base in ipairs({ {}, flipped }) do
+    for _, step in ipairs(ns.SelfTestSteps()) do
+      for k, v in pairs(ns.DEFAULTS) do
+        if type(v) == "boolean" and base == flipped then ns.db[k] = not v else ns.db[k] = base[k] or v end
+      end
+      if ns.OptionsShown() then ns.ToggleOptions(false) end
+      local before = {}
+      for k in pairs(ns.DEFAULTS) do before[k] = ns.db[k] end
+      ns.quiet = true
+      step.fn(ns.db)
+      ns.quiet = false
+      for k in pairs(ns.DEFAULTS) do if ns.db[k] ~= before[k] then changed[k] = true end end
+    end
+  end
+  for _, k in ipairs(ns.SELFTEST_KEYS) do ok(changed[k] or ns.SELFTEST_SKIP[k], "no step changes " .. k) end
 end)

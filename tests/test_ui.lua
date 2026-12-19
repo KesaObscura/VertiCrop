@@ -193,10 +193,8 @@ end)
 test("first-install line names the minimap menu only where it exists", function()
   local ns = M.load({ off = true })
   eq(M.printed[1]:find(ns.L.msgMenu, 1, true), nil, "Classic: no addon compartment")
-  _G.AddonCompartmentFrame = {}
-  ns = M.load({ off = true })
+  ns = M.load({ off = true, compartment = true })
   ok(M.printed[1]:find(ns.L.msgMenu, 1, true), "Retail / Forever")
-  _G.AddonCompartmentFrame = nil
 end)
 
 test("Move... is greyed out in recording mode, the box never opens there", function()

@@ -248,6 +248,11 @@ end)
 test("saved settings are validated", function()
   local ns = M.load({ db = { alpha = 250, aspect = "21x9", platform = "myspace", grid = "yes" } })
   eq(ns.db.alpha, 100); eq(ns.db.aspect, "9x16"); eq(ns.db.platform, "all"); eq(ns.db.grid, true)
+  -- a hand-edited or old start point would push the combat text off the screen
+  ns = M.load({ db = { ctX = 5, ctY = -2 } })
+  eq(ns.db.ctX, 0.5); eq(ns.db.ctY, 0)
+  ns = M.load({ db = { ctX = -3, ctY = 7 } })
+  eq(ns.db.ctX, -0.5); eq(ns.db.ctY, 1)
 end)
 
 test("redraws when the screen size changes", function()
@@ -311,10 +316,11 @@ test("addon menu at the minimap: tooltip with state, left click settings, right 
   ok(VertiCropOptions and VertiCropOptions:IsShown(), "left click: settings")
 end)
 
+-- the offset the running group took when it started playing (a running group keeps the old one)
 local function ctShift()
-  local a = CombatText.animGroup and CombatText.animGroup.anim
-  if not (a and CombatText.animGroup.playing) then return nil end
-  return a.x, a.y
+  local g = CombatText.animGroup
+  if not (g and g.playing and g.applied) then return nil end
+  return g.applied[1].x, g.applied[1].y
 end
 
 test("combat text: off by default, the game's own place stays", function()
@@ -539,13 +545,12 @@ test("options: a broken saved window place falls back; the AddOns page never clo
   ns.ToggleOptions(true)
   ok(VertiCropOptions:IsShown()); eq(ns.db.pos, nil)
   eq(VertiCropOptions.points[1][1], "RIGHT")
-  local hid = false
-  _G.HideUIPanel = function() hid = true end
+  -- the mock's HideUIPanel and SettingsPanel:Hide raise an error
   local panel = M.categories[1].panel
   for _, o in ipairs(M.all) do
     if o.parent == panel and o.kind == "Button" then o.scripts.OnClick(o) end
   end
-  eq(hid, false)
+  ok(VertiCropOptions:IsShown())
 end)
 
 test("grid lines and the cross sit on whole screen pixels", function()
@@ -704,4 +709,14 @@ test("no -0.0 % for a 0 px margin on odd window sizes", function()
       ok(not text:find("-0.0", 1, true), s[1] .. "x" .. s[2] .. " " .. a.id .. ": " .. text)
     end
   end
+end)
+
+test("combat text: the shift comes back after every loading screen", function()
+  local ns = M.load()
+  ns.Set("ctMove", true)
+  local g = CombatText.animGroup
+  g:Stop() -- the client may drop the animation on a loading screen
+  M.fire("PLAYER_ENTERING_WORLD", false, false)
+  ok(g.playing and g.applied, "shift playing again")
+  eq(#M.ctWrites, 0, "nothing written on Blizzard's CombatText")
 end)

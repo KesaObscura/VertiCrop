@@ -1,5 +1,9 @@
 # Changelog
 
+**VertiCrop 1.6.8**
+
+- Behind the scenes: more automatic checks (also on every pull request on GitHub), so fewer bugs reach you
+
 **VertiCrop 1.6.7**
 
 - `/vcrop tiktok` (or any platform or format) after the recording key and `/vcrop` showed recording mode with the settings window in it; now it shows the zones of the platform, as it should

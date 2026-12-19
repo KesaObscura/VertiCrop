@@ -7,6 +7,9 @@ function T.eq(a, b, msg) if a ~= b then error((msg or "") .. " expected " .. tos
 function T.near(a, b, msg) if math.abs(a - b) > 1e-6 then error((msg or "") .. " expected " .. tostring(b) .. ", got " .. tostring(a), 2) end end
 function T.ok(v, msg) if not v then error(msg or "expected true", 2) end end
 _G.T = T
+-- the globals before any test: the leak test starts from these, not from what earlier tests left
+T.G0 = {}
+for k in pairs(_G) do T.G0[k] = true end
 local dir = arg[0]:match("^(.*)run%.lua$") or "./"
 for _, f in ipairs({ "test_core.lua", "test_ui.lua", "test_locale.lua", "test_meta.lua", "test_selftest.lua" }) do
   assert(loadfile(dir .. f))()

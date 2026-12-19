@@ -53,14 +53,41 @@ test("plain Lua 5.1, no globals leak besides the documented ones", function()
     BINDING_HEADER_VERTICROP = true, BINDING_NAME_VERTICROP_TOGGLE = true,
     BINDING_NAME_VERTICROP_REC = true, BINDING_NAME_VERTICROP_OPTIONS = true,
   }
+  for _, k in ipairs({ "VertiCropOverlay", "VertiCropOptions", "VertiCropCopy", "VertiCropTextMover" }) do
+    allowed[k] = true -- named frames (UISpecialFrames needs the window's name)
+  end
+  -- earlier tests may have left globals (also an addon leak, run before): back to the start
+  for k in pairs(_G) do if T.G0 and not T.G0[k] then _G[k] = nil end end
   local before = {}
   M.reset()
   for k in pairs(_G) do before[k] = true end
-  M.load()
-  for k in pairs(_G) do
-    if not before[k] and not allowed[k] and k ~= "VertiCropOverlay" and k ~= "VertiCropOptions" then
-      error("leaked global " .. k)
+  -- every new global the addon writes, also one set back to nil later
+  local written = {}
+  setmetatable(_G, { __newindex = function(t, k, v) if v ~= nil then written[k] = true end; rawset(t, k, v) end })
+  local ns = M.load()
+  -- not only the load: every control of the window, the boxes, the commands, a whole self-test
+  ns.ToggleOptions(true)
+  for _, o in ipairs(M.all) do
+    local p = o.parent
+    while p and p ~= VertiCropOptions do p = p.parent end
+    if p and (o.kind == "Button" or o.kind == "CheckButton") and o ~= nil then
+      if o.scripts.OnEnter then o.scripts.OnEnter(o) end
+      M.click(o)
+      if not ns.OptionsShown() then ns.ToggleOptions(true) end
     end
+  end
+  ns.ShowCopy(true); ns.ToggleTextMover(true); ns.ToggleTextMover(false)
+  for _, c in ipairs({ "", "rec", "rec", "opt", "px", "9:16", "tiktok", "nonsense", "reset" }) do
+    SlashCmdList.VERTICROP(c)
+  end
+  M.fire("DISPLAY_SIZE_CHANGED"); ns.sizeWatch.scripts.OnUpdate(ns.sizeWatch, 2)
+  ns.SelfTest()
+  local t = ns.selfTestTimer
+  while t:IsShown() do t.scripts.OnUpdate(t, 0.5) end
+  setmetatable(_G, nil)
+  for k in pairs(_G) do written[k] = written[k] or not before[k] end
+  for k in pairs(written) do
+    if not before[k] and not allowed[k] then error("leaked global " .. k) end
   end
 end)
 
@@ -72,4 +99,76 @@ test("every game version ticked on CurseForge has its interface number in the TO
     local n = tostring(a * 10000 + b * 100 + c)
     ok(versions[n], gv .. " -> " .. n)
   end
+end)
+
+-- the never-rules of CLAUDE.md, read from the code itself (the mock catches only what runs)
+test("code: nothing written on Blizzard's CombatText, no hooks, no CVars set, the game's options never closed", function()
+  local allowedCT = { CreateAnimationGroup = true, GetFrameStrata = true, SetFrameStrata = true,
+    GetEffectiveScale = true }
+  for _, f in ipairs(M.tocFiles()) do
+    if f:match("%.lua$") then
+      for line in M.read(f):gmatch("[^\n]+") do
+        local code = line:gsub("%-%-.*$", "")
+        for _, bad in ipairs({ "SetCVar", "hooksecurefunc", "HideUIPanel", "SettingsPanel:Hide",
+          "InterfaceOptionsFrame:Hide", "CombatText:", "CombatText%.%a" }) do
+          ok(not code:find(bad), f .. ": '" .. bad .. "' in: " .. line)
+        end
+        if f == "TextMover.lua" then
+          for m in code:gmatch("[^%w_]ct:(%a+)") do ok(allowedCT[m], "TextMover.lua: ct:" .. m .. " in: " .. line) end
+        end
+      end
+    end
+  end
+end)
+
+test("the test runner loads every tests/test_*.lua", function()
+  local runner = M.read("tests/run.lua")
+  local p = io.popen("ls " .. M.ROOT .. "tests")
+  if not p then return end
+  for f in p:read("*a"):gmatch("[^\n]+") do
+    if f:match("^test_.*%.lua$") then ok(runner:find('"' .. f .. '"', 1, true), "tests/run.lua does not load " .. f) end
+  end
+  p:close()
+end)
+
+-- what goes into the player's zip is written twice: the packager's list and the zip command
+test("zip contents: .pkgmeta and the CLAUDE.md zip command leave out the same files; nothing new ships", function()
+  local pk = {}
+  for item in M.read(".pkgmeta"):match("ignore:(.*)$"):gmatch("%-%s*(%S+)") do pk[item] = true end
+  local cmd = M.read("CLAUDE.md"):match("git archive[^`]*")
+  ok(cmd, "zip command in CLAUDE.md")
+  local cl = {}
+  for item in cmd:gmatch("':!([^']+)'") do cl[item] = true end
+  pk[".pkgmeta"] = true -- the packager never ships its own file
+  for k in pairs(pk) do ok(cl[k], k .. " is left out by .pkgmeta but not by the zip command") end
+  for k in pairs(cl) do ok(pk[k], k .. " is left out by the zip command but not by .pkgmeta") end
+  local ships = { ["Bindings.xml"] = true, ["CHANGELOG.md"] = true, ["Core.lua"] = true, LICENSE = true,
+    ["Locale.lua"] = true, ["Options.lua"] = true, ["README.md"] = true, ["SelfTest.lua"] = true,
+    ["TextMover.lua"] = true, ["VertiCrop.toc"] = true, ["icon.tga"] = true }
+  local p = io.popen("cd " .. M.ROOT .. " && git ls-files 2>/dev/null")
+  if not p then return end
+  local seen = 0
+  for path in p:read("*a"):gmatch("[^\n]+") do
+    seen = seen + 1
+    local top = path:match("^[^/]+")
+    ok(cl[top] or ships[top], path .. " would go into the player's zip: add it to both lists or to this test")
+  end
+  p:close()
+  if seen > 0 then for f in pairs(ships) do ok(M.read(f), f) end end
+end)
+
+-- docs/templates (a release asset) are drawn from ns.Layout by tools/templates.py
+test("templates: the editor templates still match the overlay geometry", function()
+  local ns = M.load({ off = true })
+  local rows = {}
+  for _, p in ipairs(ns.PLATFORMS) do
+    local d = { aspect = "9x16", zones = true, box = true, platform = p.id }
+    for _, r in ipairs((ns.Layout(1080, 1920, d, 2))) do
+      if r.kind == "zone" or r.kind == "edge" or r.kind == "box" then
+        rows[#rows + 1] = ("%s %s %.2f %.2f %.2f %.2f"):format(p.id, r.name, r.x, r.y, r.w, r.h)
+      end
+    end
+  end
+  local sig = M.read("tests/templates.sig"):gsub("%s+$", "")
+  eq(table.concat(rows, "\n"), sig, "zones or the safe box changed: rerun tools/templates.py, then update tests/templates.sig")
 end)
