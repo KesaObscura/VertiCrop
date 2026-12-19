@@ -529,9 +529,7 @@ test("combat text: an open box follows a UI scale change; the shift comes back w
   ok(VertiCropTextMover.points[1][5] ~= before, "box placed again")
   near(VertiCropTextMover.points[1][5] * VertiCropTextMover:GetEffectiveScale(), 0.3 * 1080)
   CombatText.animGroup:Stop() -- the client stopped it while the UI was hidden (Alt+Z)
-  for _, o in ipairs(M.all) do
-    if o.parent == UIParent and not o.name and o.scripts.OnShow then o.scripts.OnShow(o) end
-  end
+  UIParent:Hide(); UIParent:Show() -- Alt+Z twice: the watcher's OnShow fires with its parent
   ok(CombatText.animGroup.playing, "started again")
   eq(#M.ctWrites, 0)
 end)
@@ -674,4 +672,36 @@ test("editor percentages round inward: the editor crop never takes in the frame 
   end
   local ns = M.load({ phys = { 5120, 1440 } })
   eq(ns.Pct(1840, 5120), 36.0, "35.94 % shown as 36.0, not 35.9")
+end)
+
+test("the combat text box opened under Off stays open on other changes and on Layout", function()
+  local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
+  VertiCrop_ToggleRec(); VertiCrop_Toggle()   -- Off with recording mode left set
+  ns.ToggleOptions(true)
+  ns.ToggleTextMover(true)
+  ns.Set("alpha", 40)
+  ok(ns.TextMoverShown(), "a setting change keeps the box")
+  ns.SetMode("layout")
+  eq(ns.Mode(), "layout")
+  ok(ns.TextMoverShown(), "Layout keeps the box")
+end)
+
+test("the overlay key back into recording mode says recording mode, not overlay on", function()
+  local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
+  VertiCrop_ToggleRec(); VertiCrop_Toggle()
+  M.printed = {}
+  VertiCrop_Toggle()
+  eq(ns.Mode(), "rec")
+  ok(M.printed[#M.printed]:find(ns.L.msgRecOn, 1, true), M.printed[#M.printed])
+end)
+
+test("no -0.0 % for a 0 px margin on odd window sizes", function()
+  for _, s in ipairs({ { 1921, 1080 }, { 1920, 1081 }, { 1367, 769 } }) do
+    local ns = M.load({ phys = s })
+    for _, a in ipairs(ns.ASPECTS) do
+      ns.db.aspect = a.id
+      local text = ns.CropEditorText()
+      ok(not text:find("-0.0", 1, true), s[1] .. "x" .. s[2] .. " " .. a.id .. ": " .. text)
+    end
+  end
 end)

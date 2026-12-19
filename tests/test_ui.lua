@@ -510,3 +510,26 @@ test("a settings window that failed to build does not break the overlay", functi
   ok(pcall(VertiCrop_Toggle), "overlay key works")
   ok(pcall(ns.Render), "render works")
 end)
+
+test("the Reset button in a window opened in recording mode shows the layout view", function()
+  local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
+  VertiCrop_ToggleRec()
+  VertiCrop_OpenOptions()
+  local reset
+  for _, b in ipairs(controls("Button")) do if b.text == ns.L.btnReset then reset = b end end
+  reset.scripts.OnClick(reset); reset.scripts.OnClick(reset)
+  eq(ns.Mode(), "layout")
+end)
+
+test("a window that failed to build is not left on screen", function()
+  local ns = M.load()
+  local orig = CreateFrame
+  CreateFrame = function(kind, name, ...)
+    local f = orig(kind, name, ...)
+    if name == "VertiCropOptions" then f.SetSize = function() error("simulated") end end
+    return f
+  end
+  ok(not pcall(ns.ToggleOptions, true), "failed at the first step")
+  CreateFrame = orig
+  ok(not VertiCropOptions:IsShown(), "hidden")
+end)

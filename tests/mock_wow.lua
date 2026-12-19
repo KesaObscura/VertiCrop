@@ -55,14 +55,18 @@ end
 function methods:Show()
   local was = self.shown
   self.shown = true
-  if not was and self.scripts.OnShow then self.scripts.OnShow(self) end
-  if not was and parentVisible(self) then cascade(self, "OnShow") end
+  if not was and parentVisible(self) then
+    if self.scripts.OnShow then self.scripts.OnShow(self) end
+    cascade(self, "OnShow")
+  end
 end
 function methods:Hide()
   local was = self.shown
   self.shown = false
-  if was and self.scripts.OnHide then self.scripts.OnHide(self) end
-  if was and parentVisible(self) then cascade(self, "OnHide") end
+  if was and parentVisible(self) then
+    if self.scripts.OnHide then self.scripts.OnHide(self) end
+    cascade(self, "OnHide")
+  end
 end
 function methods:IsShown() return self.shown end
 function methods:IsVisible() return self.shown and parentVisible(self) end

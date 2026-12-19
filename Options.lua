@@ -205,6 +205,7 @@ end
 
 local function Build()
   win = CreateFrame("Frame", "VertiCropOptions", UIParent)
+  win:Hide() -- a build that fails halfway leaves nothing on screen
   win:SetSize(330, 584)
   win:SetPoint("RIGHT", UIParent, "RIGHT", -40, 0)
   -- the place the window was dragged to last time
@@ -433,6 +434,8 @@ local function Build()
   reset:SetScript("OnClick", function(self)
     if self:GetScript("OnUpdate") then
       Disarm(self)
+      -- a change in the window shows the layout view (/vcrop reset in chat keeps recording mode)
+      if ns.Mode() == "rec" then ns.LayoutView() end
       ns.Reset()
       return
     end

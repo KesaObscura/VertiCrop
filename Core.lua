@@ -218,7 +218,7 @@ local SOFT = 2 -- from this stretch on a clip looks soft on a phone
 -- a margin in percent, rounded up to 0.1 %: the editor crop never takes in more than the OBS crop
 -- (the frame border sits right outside it)
 local function Pct(v, total)
-  return math.ceil(v / total * 1000 - 1e-6) / 10
+  return math.ceil(v / total * 1000 - 1e-6) / 10 + 0 -- + 0: no "-0.0" for a 0 px margin
 end
 ns.Pct = Pct
 function ns.CropEditorText()
@@ -405,7 +405,8 @@ function ns.Set(key, value)
   if recNow and (key == "rec" or key == "enabled") and ns.OptionsShown and ns.OptionsShown() then
     ns.ToggleOptions(false)
   end
-  if (recNow or not ns.db.enabled) and ns.ToggleTextMover and ns.TextMoverShown and ns.TextMoverShown() then
+  if (recNow or (key == "enabled" and not value)) and ns.ToggleTextMover and ns.TextMoverShown
+    and ns.TextMoverShown() then
     ns.ToggleTextMover(false)
   end
   Validate(ns.db)
@@ -482,7 +483,8 @@ end
 
 function VertiCrop_Toggle()
   ns.Set("enabled", not ns.db.enabled)
-  Say(ns.db.enabled and L.msgOn or L.msgOff)
+  -- with recording mode still set the overlay comes back as the clean recording frame
+  Say(ns.Mode() == "rec" and L.msgRecOn or ns.db.enabled and L.msgOn or L.msgOff)
 end
 
 -- the recording key is "clean frame on / everything off": it never shows the zones, neither when
