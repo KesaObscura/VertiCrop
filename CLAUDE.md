@@ -19,7 +19,11 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
   setting gets a step in `SelfTest.lua` (`KEYS` and a step) or goes into `SKIP` with a reason; a
   test checks every `ns.DEFAULTS` key. New windows, boxes and texts built on demand get a step too.
   Every release is tested with it out of combat and in combat.
-- **Run the tests after every change:** `lua5.1 tests/run.lua` must end with `0 failed`.
+- **Run the tests after every change:** `lua5.1 tests/run.lua` must end with `0 failed`. GitHub Actions
+  (`.github/workflows/test.yml`) runs them on every PR. `tests/run.lua` must list every `tests/test_*.lua`
+  (a test checks it); the zip lists in `.pkgmeta` and the command below must match (a test checks it).
+  `tests/templates.sig` is the geometry of `docs/templates`: when zones or the box change, rerun
+  `tools/templates.py` and update it.
 - **After every change, bump the version** (`VertiCrop.toc`, `ns.VERSION` in `Core.lua`, a new
   `**VertiCrop X.Y.Z**` block on top of `CHANGELOG.md`; a test checks they match) **and hand the
   owner a test zip** built from the committed state:
@@ -76,7 +80,8 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
   only shifted as a whole by a looping Translation animation (offset from the game's start to
   `ctX`/`ctY`, shares of the window) and raised with `SetFrameStrata("HIGH")`. The mover box's top
   edge is the start point; the real text follows it during the drag. The mock records every field
-  write (`M.ctWrites`, must stay empty). Target text (over enemies) is drawn by the engine and is
+  write and every changing method call on CombatText (`M.ctWrites`, must stay empty); its
+  `hooksecurefunc` and `HideUIPanel` raise errors, and a static test scans the code for them. Target text (over enemies) is drawn by the engine and is
   not moved.
 - Self-test (`SelfTest.lua`): the steps run with `ns.quiet` (no chat lines from `ns.Say`, so every
   addon chat line goes through `ns.Say`); a test cut off by /reload or logout is restored by
