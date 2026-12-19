@@ -25,6 +25,7 @@ local GAME_TEXT_HEIGHT = 25    -- height of the game's messages, CombatText unit
 local HOLD = 3600              -- one animation cycle; it repeats
 
 local shiftGroup, shift, origStrata, mover
+local moverBuilt -- set on the last line of BuildMover(): a half-built box is never used
 
 local function Frame() return _G.CombatText end
 
@@ -68,6 +69,8 @@ end
 function ns.ApplyCombatText()
   local ct = Frame()
   if not ct or not ns.db then return end
+  -- nothing on Blizzard's frame for players who never move the text (origStrata needs no group)
+  if not shiftGroup and not ns.db.ctMove then return end
   if not shiftGroup then
     shiftGroup = ct:CreateAnimationGroup()
     shiftGroup:SetLooping("REPEAT")
@@ -152,6 +155,7 @@ end
 
 local function BuildMover()
   mover = CreateFrame("Frame", "VertiCropTextMover", UIParent)
+  mover:Hide()
   mover:SetSize(260, 45) -- height set by StartSample
   mover:SetFrameStrata("FULLSCREEN_DIALOG")
   mover:SetClampedToScreen(true)
@@ -222,15 +226,16 @@ local function BuildMover()
   mover:SetScript("OnMouseUp", function(_, button)
     if button == "RightButton" then ns.ToggleTextMover(false) end
   end)
-  mover:Hide()
+  moverBuilt = true
 end
 
 -- show = true / false, nil toggles
 function ns.ToggleTextMover(show)
   if not mover then BuildMover() end
+  if not moverBuilt then return end
   if show == nil then show = not mover:IsShown() end
   -- never in recording mode: the box would end up in the video
-  if show and ns.db.rec then return end
+  if show and ns.Mode() == "rec" then return end
   if show then
     if not ns.db.ctMove then
       ns.SetCombatTextMove(true)

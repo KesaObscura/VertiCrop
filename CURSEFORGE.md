@@ -53,7 +53,7 @@ One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Ca
 - **Vertical canvas:** set a 1080×1920 canvas in OBS (or a second vertical canvas: the Aitum Vertical plugin or the vertical output of newer OBS), add the game capture, right-click it > *Transform > Edit Transform* (Ctrl+E), enter the values from `/vcrop px` in *Crop*, then *Transform > Stretch to screen*: OBS records a ready vertical file. **Not as a *Crop/Pad* filter**: a filter belongs to the source and crops it on every canvas, your 16:9 stream too.
 - **Templates for your editor:** transparent 1080×1920 PNGs with the same dead zones and safe box, one per platform, on [GitHub](https://github.com/KesaObscura/VertiCrop/tree/main/docs/templates). Put one on top of your clip in CapCut, DaVinci Resolve or Premiere.
 - **Streaming in 16:9 at the same time:** your viewers see the overlay too. Lay out your UI with it, then switch it off with `/vcrop`; the crop values stay the same.
-- The values count in pixels of the game window: if OBS records in another resolution, scale them by the same factor. On a 1366×768 laptop the 9:16 crop is only 432×768.
+- In OBS (Edit Transform) enter the values as they are: they count in pixels of the game capture, whatever size your canvas has. Only when you crop a recorded file that is smaller than the game window (for example a 1440p game recorded at 1080p) in an editor, use the percentages from `/vcrop px` instead. On a 1366×768 laptop the 9:16 crop is only 432×768.
 
 ![Layout mode with the zones, recording mode with a clean frame](https://raw.githubusercontent.com/KesaObscura/VertiCrop/main/docs/gallery/03_layout_and_recording.png)
 

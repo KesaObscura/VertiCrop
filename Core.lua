@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "1.6.6"
+ns.VERSION = "1.6.7"
 ns.NAME = "|cff5be37dVertiCrop|r" -- the green of the icon and of the TOC title
 local PREFIX = ns.NAME .. ": "
 local floor, max, min = math.floor, math.max, math.min
@@ -215,13 +215,19 @@ end
 -- percentages for video editors and the scale to the posted size; plus a line when the clip
 -- will look soft. nil when the screen size is unknown
 local SOFT = 2 -- from this stretch on a clip looks soft on a phone
+-- a margin in percent, rounded up to 0.1 %: the editor crop never takes in more than the OBS crop
+-- (the frame border sits right outside it)
+local function Pct(v, total)
+  return math.ceil(v / total * 1000 - 1e-6) / 10
+end
+ns.Pct = Pct
 function ns.CropEditorText()
   local physW, physH = ns.PhysicalSize()
   local w, h, left, right, top, bottom = ns.CropPixels(ns.db, physW, physH)
   if not w then return nil end
   local parts = {}
-  if left + right > 0 then parts[#parts + 1] = L.cropPctLR:format(left / physW * 100, right / physW * 100) end
-  if top + bottom > 0 then parts[#parts + 1] = L.cropPctTB:format(top / physH * 100, bottom / physH * 100) end
+  if left + right > 0 then parts[#parts + 1] = L.cropPctLR:format(Pct(left, physW), Pct(right, physW)) end
+  if top + bottom > 0 then parts[#parts + 1] = L.cropPctTB:format(Pct(top, physH), Pct(bottom, physH)) end
   if #parts == 0 then parts[1] = L.cropPctLR:format(0, 0) end
   local stretch, ow, oh = ns.CropStretch(ns.db, physW, physH)
   local text = L.cropEditor:format(table.concat(parts, "; "), stretch, ow, oh)
@@ -365,27 +371,48 @@ local function Validate(d)
 end
 ns.Validate = Validate
 
+-- the three states of the overlay as one choice: off, layout (frame and zones), recording
+-- a hidden overlay is "off" even when recording mode is still set (/vcrop or the overlay key in
+-- recording mode hide the overlay and keep rec)
+function ns.Mode()
+  local d = ns.db
+  if not d.enabled then return "off" end
+  return d.rec and "rec" or "layout"
+end
+
+-- a setting changed from the window or by /vcrop <format|platform> shows the layout view, so you
+-- see what it did: never recording mode (the window and the zones would end up in the clip)
+local turnedOn
+function ns.LayoutView()
+  if not ns.db.enabled then turnedOn = true end
+  ns.db.enabled, ns.db.rec = true, false
+end
+
 function ns.Set(key, value)
+  -- shown before? (LayoutView may already have switched it on for this change)
+  local wasOn = ns.db.enabled and not turnedOn
+  turnedOn = nil
   if key == "ctMove" and ns.SetCombatTextMove then
     ns.SetCombatTextMove(value)
   else
     ns.db[key] = value
   end
   -- recording mode is only useful with the overlay shown (the checkbox, the key, /vcrop rec)
-  if key == "rec" and value then
-    ns.db.enabled = true
-    -- the settings window must not be in the recording either (it reaches into 1:1 and 16:9)
-    if ns.ToggleOptions and _G.VertiCropOptions and VertiCropOptions:IsShown() then ns.ToggleOptions(false) end
+  if key == "rec" and value then ns.db.enabled = true end
+  -- entering recording mode by any path (also /vcrop with rec still set): the settings window
+  -- (it reaches into 1:1 and 16:9) and the combat text box must not end up in the recording
+  local recNow = ns.db.enabled and ns.db.rec
+  if recNow and (key == "rec" or key == "enabled") and ns.OptionsShown and ns.OptionsShown() then
+    ns.ToggleOptions(false)
   end
-  -- the combat text box must never end up in a recording
-  if ((key == "rec" and value) or (key == "enabled" and not value)) and ns.ToggleTextMover
-    and ns.TextMoverShown and ns.TextMoverShown() then
+  if (recNow or not ns.db.enabled) and ns.ToggleTextMover and ns.TextMoverShown and ns.TextMoverShown() then
     ns.ToggleTextMover(false)
   end
   Validate(ns.db)
   ns.Render()
-  -- once per session: a low resolution makes soft clips, better to know before recording
-  if key == "enabled" and value and not ns.softSaid and not ns.quiet then
+  -- once per session: a low resolution makes soft clips, better to know before recording; on
+  -- every path that shows the overlay (the overlay key, the recording key, /vcrop tiktok, ...)
+  if ns.db.enabled and not wasOn and not ns.softSaid and not ns.quiet then
     local _, soft = ns.CropEditorText()
     if soft then
       ns.softSaid = true
@@ -399,9 +426,12 @@ function ns.Reset()
   if ns.SelfTestRunning and ns.SelfTestRunning() then ns.SelfTest(true) end
   -- the first-install message, the window position and whether the overlay is shown are not
   -- settings: they stay
+  -- a reset in recording mode stays in recording mode: no zones pop up in the running clip
   local seen, news, pos, enabled = ns.db.seen, ns.db.news, ns.db.pos, ns.db.enabled
+  local rec = enabled and ns.db.rec
   for k in pairs(ns.db) do ns.db[k] = nil end
   ns.db.seen, ns.db.news, ns.db.pos, ns.db.enabled = seen, news, pos, enabled
+  if rec then ns.db.rec = true end
   Validate(ns.db)
   if ns.SetCombatTextMove then ns.SetCombatTextMove(false) end
   ns.Render()
@@ -539,7 +569,7 @@ SlashCmdList.VERTICROP = function(msg)
     -- /vcrop shorts, tiktok, reels, all: the platform, in 9:16 (zones exist only there)
     for _, p in ipairs(ns.PLATFORMS) do
       if cmd == p.id then
-        ns.db.enabled = true
+        ns.LayoutView()
         ns.db.aspect = "9x16"
         ns.Set("platform", p.id)
         Say(L.msgPlatform:format(p.name or L.platAll))
@@ -548,7 +578,7 @@ SlashCmdList.VERTICROP = function(msg)
     end
     for _, a in ipairs(ns.ASPECTS) do
       if cmd == a.short then
-        ns.db.enabled = true
+        ns.LayoutView()
         ns.Set("aspect", a.id)
         Say(L.msgFormat:format(a.short))
         return

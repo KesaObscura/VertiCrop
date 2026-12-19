@@ -34,17 +34,38 @@ local function new(kind, parent, name)
 end
 M.new = new
 
+-- like the client: a frame is visible when it and all its parents are shown; when a parent hides
+-- or shows, its shown children get OnHide / OnShow too (the Reset button's disarm needs that)
+local function parentVisible(o)
+  local p = o.parent
+  while p do
+    if p.shown == false then return false end
+    p = p.parent
+  end
+  return true
+end
+local function cascade(o, script)
+  for _, c in ipairs(o.children or {}) do
+    if c.shown then
+      if c.scripts and c.scripts[script] then c.scripts[script](c) end
+      cascade(c, script)
+    end
+  end
+end
 function methods:Show()
   local was = self.shown
   self.shown = true
   if not was and self.scripts.OnShow then self.scripts.OnShow(self) end
+  if not was and parentVisible(self) then cascade(self, "OnShow") end
 end
 function methods:Hide()
   local was = self.shown
   self.shown = false
   if was and self.scripts.OnHide then self.scripts.OnHide(self) end
+  if was and parentVisible(self) then cascade(self, "OnHide") end
 end
 function methods:IsShown() return self.shown end
+function methods:IsVisible() return self.shown and parentVisible(self) end
 function methods:SetSize(w, h) self.w, self.h = w, h end
 function methods:SetWidth(w) self.w = w end
 function methods:SetHeight(h) self.h = h end

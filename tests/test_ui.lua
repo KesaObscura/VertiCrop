@@ -463,3 +463,50 @@ test("key names read like the game's menus: Shift-R, not SHIFT-R", function()
   eq(ns.KeyName("VERTICROP_REC"), nil)
   _G.GetBindingKey, _G.KEY_BUTTON4 = nil, nil
 end)
+
+-- 1.6.7 (audit of 1.6.6)
+test("a change in a window opened in recording mode shows the layout view", function()
+  local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
+  VertiCrop_ToggleRec()
+  VertiCrop_OpenOptions()
+  ok(VertiCropOptions:IsShown(), "the options key opens the window in recording mode")
+  local grid = find("CheckButton", "grid")
+  grid:SetChecked(not grid:GetChecked()); grid.scripts.OnClick(grid)
+  eq(ns.Mode(), "layout", "the change shows")
+end)
+
+test("Move... follows the mode row: enabled under Off even with recording mode left set", function()
+  local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
+  VertiCrop_ToggleRec(); VertiCrop_Toggle()
+  ns.ToggleOptions(true)
+  eq(ns.Mode(), "off")
+  local move
+  for _, b in ipairs(controls("Button")) do if b.text == ns.L.btnCTMove then move = b end end
+  ok(move and move.enabled ~= false, "Move... is enabled")
+  move.scripts.OnEnter(move)
+  ok(not (GameTooltip.lines and table.concat(GameTooltip.lines, " "):find(ns.L.ctMoveRec, 1, true)), "no 'not in recording mode' text")
+end)
+
+test("Reset asked once and the window closed: the next opening needs two clicks again", function()
+  local ns, win = open({ db = { alpha = 35 } })
+  local reset
+  for _, b in ipairs(controls("Button")) do if b.text == ns.L.btnReset then reset = b end end
+  reset.scripts.OnClick(reset)
+  eq(reset.text, ns.L.btnResetSure)
+  win:Hide()
+  ns.ToggleOptions(true)
+  eq(reset.text, ns.L.btnReset, "disarmed when the window hid")
+  reset.scripts.OnClick(reset)
+  eq(ns.db.alpha, 35, "one click after reopening resets nothing")
+end)
+
+test("a settings window that failed to build does not break the overlay", function()
+  local ns = M.load()
+  local orig = CreateFrame
+  CreateFrame = function(kind, ...) if kind == "Slider" then error("simulated") end return orig(kind, ...) end
+  ok(not pcall(ns.ToggleOptions, true), "the failed build gives an error at the click")
+  CreateFrame = orig
+  ok(pcall(ns.ToggleOptions, true), "opening again does not throw")
+  ok(pcall(VertiCrop_Toggle), "overlay key works")
+  ok(pcall(ns.Render), "render works")
+end)

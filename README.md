@@ -109,8 +109,10 @@ and the apps change their layout from time to time. Check your video in the app 
   Put one on top of your clip in CapCut, DaVinci Resolve or Premiere to check the edit.
 - **Streaming in 16:9 at the same time:** your viewers see the overlay too. Use it to lay out
   your UI, then switch it off with `/vcrop`: the crop values stay the same.
-- The values count in pixels of the game window. If OBS records in another resolution than the
-  game runs, scale them by the same factor.
+- In OBS (Edit Transform) enter the values as they are: they count in pixels of the game capture,
+  whatever size your canvas has. Only when you crop a recorded file that is smaller than the game
+  window (for example a 1440p game recorded at 1080p) in an editor, use the percentages from
+  `/vcrop px` instead.
 
 ## Commands
 

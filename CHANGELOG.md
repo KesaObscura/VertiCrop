@@ -1,5 +1,17 @@
 # Changelog
 
+**VertiCrop 1.6.7**
+
+- `/vcrop tiktok` (or any platform or format) after the recording key and `/vcrop` showed recording mode with the settings window in it; now it shows the zones of the platform, as it should
+- A change in the settings window opened during recording mode had no visible effect; now it shows the layout view
+- "Move..." in the settings window stays usable when the mode row says Off
+- `/vcrop` back into recording mode closes the settings window and the combat text box: they never end up in a clip
+- The warning about soft clips at low resolutions now also comes with the recording key, `/vcrop rec` and `/vcrop tiktok`, not only with `/vcrop`
+- Reset in recording mode keeps recording mode: no zones pop up in a running clip
+- The percentages for video editors round inward: on ultrawide screens the crop no longer takes in the frame border
+- Players who never move the combat text: VertiCrop no longer adds anything to the game's combat text frame
+- The OBS help on the page: the crop values go into OBS as they are, also on a vertical canvas
+
 **VertiCrop 1.6.6**
 
 - Ready for the WoW Forever PTR (1.60.2): no "Out of date" there
