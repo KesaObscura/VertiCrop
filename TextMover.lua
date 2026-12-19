@@ -259,6 +259,14 @@ end
 
 function ns.TextMoverShown() return mover and mover:IsShown() or false end
 
+-- self-test: the box's tooltip once (set on the box itself, not through the window's Tip)
+function ns.TouchMoverTip()
+  if not mover then return end
+  local enter, leave = mover:GetScript("OnEnter"), mover:GetScript("OnLeave")
+  if enter then enter(mover) end
+  if leave then leave(mover) end
+end
+
 local events = CreateFrame("Frame")
 events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("PLAYER_LOGIN")

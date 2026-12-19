@@ -481,7 +481,15 @@ function ns.SayRecHow()
   end
 end
 
+-- the player's own action during a self-test ends the test first (their settings come back, then
+-- the action applies), like Reset; what a test step itself does is not ended (ns.inStep)
+-- keepWindow: the action came from the settings window, which stays open
+function ns.PlayerAction(keepWindow)
+  if ns.SelfTestRunning and ns.SelfTestRunning() and not ns.inStep then ns.SelfTest(true, keepWindow) end
+end
+
 function VertiCrop_Toggle()
+  ns.PlayerAction()
   ns.Set("enabled", not ns.db.enabled)
   -- with recording mode still set the overlay comes back as the clean recording frame
   Say(ns.Mode() == "rec" and L.msgRecOn or ns.db.enabled and L.msgOn or L.msgOff)
@@ -490,6 +498,7 @@ end
 -- the recording key is "clean frame on / everything off": it never shows the zones, neither when
 -- it starts (also with the overlay hidden) nor when it ends (the end of a clip, Save Replay)
 function VertiCrop_ToggleRec()
+  ns.PlayerAction()
   if ns.db.enabled and ns.db.rec then
     ns.db.rec = false
     ns.Set("enabled", false)
@@ -571,6 +580,7 @@ SlashCmdList.VERTICROP = function(msg)
     -- /vcrop shorts, tiktok, reels, all: the platform, in 9:16 (zones exist only there)
     for _, p in ipairs(ns.PLATFORMS) do
       if cmd == p.id then
+        ns.PlayerAction()
         ns.LayoutView()
         ns.db.aspect = "9x16"
         ns.Set("platform", p.id)
@@ -580,6 +590,7 @@ SlashCmdList.VERTICROP = function(msg)
     end
     for _, a in ipairs(ns.ASPECTS) do
       if cmd == a.short then
+        ns.PlayerAction()
         ns.LayoutView()
         ns.Set("aspect", a.id)
         Say(L.msgFormat:format(a.short))
@@ -656,11 +667,15 @@ local lastW, lastH
 local sizeWatch = CreateFrame("Frame")
 sizeWatch:Hide()
 local waited = 0
+-- the chat line after a size change (its own function: the self-test builds it too)
+function ns.SizeLine(w, h)
+  return L.msgSize:format(w, h) .. SEP .. ns.CropText():gsub("\n", " | ")
+end
 function ns.CheckSize()
   local w, h = ns.PhysicalSize()
   if not w then return end -- old clients: no pixel size, no crop values
   if lastW and (w ~= lastW or h ~= lastH) and ns.db and ns.db.enabled then
-    Say(L.msgSize:format(w, h) .. SEP .. ns.CropText():gsub("\n", " | "))
+    Say(ns.SizeLine(w, h))
   end
   lastW, lastH = w, h
 end

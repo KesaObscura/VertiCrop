@@ -52,6 +52,7 @@ end
 -- recording mode (shows it anyway) and moving the combat text are not about the overlay
 local OWN = { enabled = true, rec = true, ctMove = true }
 local function Change(key, value)
+  ns.PlayerAction(true)
   -- the layout view, not recording mode: /vcrop or the overlay key may have hidden the overlay in
   -- recording mode (rec stays on), and recording mode with the window open would end in the clip
   -- also when the window was opened in recording mode: there the change would not show at all
@@ -126,6 +127,7 @@ end
 
 -- ns.Mode (Core.lua): off, layout or rec
 function ns.SetMode(mode)
+  ns.PlayerAction(true)
   if mode == "rec" then
     Change("rec", true)
     return
@@ -449,7 +451,8 @@ local function Build()
       -- a change in the window shows the layout view (/vcrop reset in chat keeps the mode); through
       -- SetMode, so the overlay shown from Off gets the low-resolution warning like any other path
       -- a running self-test ends first: the mode is the player's, not that of a test step
-      if ns.SelfTestRunning and ns.SelfTestRunning() then ns.SelfTest(true) end
+      -- (the window stays open: the click came from it)
+      if ns.SelfTestRunning and ns.SelfTestRunning() then ns.SelfTest(true, true) end
       local mode = ns.Mode()
       ns.Reset()
       if mode ~= "layout" then ns.SetMode("layout") end

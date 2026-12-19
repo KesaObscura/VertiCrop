@@ -269,3 +269,122 @@ test("every self-test setting is changed by at least one step", function()
   end
   for _, k in ipairs(ns.SELFTEST_KEYS) do ok(changed[k] or ns.SELFTEST_SKIP[k], "no step changes " .. k) end
 end)
+
+test("the self-test does not start in recording mode (zones and windows would be in the clip)", function()
+  local ns = M.load({ off = true })
+  VertiCrop_ToggleRec()
+  M.printed = {}
+  ns.SelfTest()
+  ok(not ns.SelfTestRunning())
+  ok(printed(ns.L.stRecFirst), table.concat(M.printed, "\n"))
+  eq(ns.Mode(), "rec", "recording mode untouched")
+  VertiCrop_ToggleRec() -- ended: the test runs
+  ns.SelfTest()
+  ok(ns.SelfTestRunning())
+end)
+
+test("the player's own action during the self-test ends it first, then applies", function()
+  local ns = M.load({ off = true })
+  ns.SelfTest()
+  drive(ns, 3)
+  VertiCrop_ToggleRec()
+  ok(not ns.SelfTestRunning(), "the recording key ended the test")
+  eq(ns.Mode(), "rec", "and recording mode is on, not undone by the next step")
+  drive(ns)
+  eq(ns.Mode(), "rec")
+  -- a click in the settings window: the test ends, the window stays open
+  VertiCrop_ToggleRec()
+  ns.SelfTest()
+  drive(ns, 2)
+  ns.ToggleOptions(true)
+  ns.SetMode("layout")
+  ok(not ns.SelfTestRunning()); ok(ns.OptionsShown(), "window stays")
+  eq(ns.Mode(), "layout")
+  -- a platform command too
+  ns.SelfTest(); drive(ns, 2)
+  SlashCmdList.VERTICROP("reels")
+  ok(not ns.SelfTestRunning()); eq(ns.db.platform, "reels")
+end)
+
+test("platform steps draw the zones even when the player has zones, box and labels off", function()
+  local ns = M.load({ db = { zones = false, box = false, labels = false } })
+  ns.PLATFORMS[3].top = "broken" -- TikTok
+  ns.SelfTest()
+  drive(ns)
+  ok(printed("platform=tiktok"), table.concat(M.printed, "\n"))
+end)
+
+test("one broken shared function gives one line with the steps counted, not one per step", function()
+  local ns = M.load()
+  ns.SelfTest()
+  local real = ns.Layout
+  ns.Layout = function() error("layout broke") end
+  M.printed = {}
+  drive(ns)
+  ns.Layout = real
+  local n = 0
+  for _, l in ipairs(M.printed) do if l:find("layout broke", 1, true) then n = n + 1 end end
+  eq(n, 1, table.concat(M.printed, "\n"))
+  ok(printed("layout broke") and printed("layout broke"):find(" %+%d+: "), "steps counted: " .. tostring(printed("layout broke")))
+  -- more than ten different errors: ten lines and a count
+  local lines = ns.SelfTestErrorLines((function()
+    local e = {}
+    for i = 1, 14 do e[i] = { msg = "e" .. i, steps = { "s" } } end
+    return e
+  end)())
+  eq(#lines, 11); eq(lines[11], "... +4")
+end)
+
+test("an error while the player's settings come back is reported, never 'no errors'", function()
+  local ns = M.load()
+  ns.SelfTest()
+  drive(ns, #ns.SelfTestSteps() - 1) -- the last step ran; the next tick ends the test
+  ok(ns.SelfTestRunning())
+  local real = ns.Render
+  ns.Render = function() error("restore broke") end
+  drive(ns)
+  ns.Render = real
+  ok(printed("end: ") and printed("restore broke"), table.concat(M.printed, "\n"))
+  ok(not printed(ns.L.stNoErrors))
+end)
+
+test("an action the game blocked during the self-test is reported; other addons' are not", function()
+  local ns = M.load()
+  ns.SelfTest()
+  M.fire("ADDON_ACTION_BLOCKED", "VertiCrop", "Frame:SetPoint()")
+  M.fire("ADDON_ACTION_FORBIDDEN", "OtherAddon", "CastSpell()")
+  drive(ns)
+  ok(printed("blocked: Frame:SetPoint()"), table.concat(M.printed, "\n"))
+  ok(not printed("CastSpell"))
+  ok(not next(ns.selfTestTimer.events), "events dropped after the test")
+end)
+
+test("the error handler keeps our files and our taint, passes errors that only name our frames", function()
+  local ns = M.load()
+  local handler, passed = nil, {}
+  _G.geterrorhandler = function() return handler or function(e) passed[#passed + 1] = e end end
+  _G.seterrorhandler = function(h) handler = h end
+  ns.SelfTest()
+  handler("Interface\\AddOns\\VertiCrop\\Options.lua:3: old client path")
+  handler("Blizzard_CombatText.lua:9: attempt to compare a secret number (tainted by 'VertiCrop')")
+  handler("Interface/AddOns/SkinAddon/skin.lua:5: VertiCropOptions has no backdrop")
+  drive(ns)
+  ok(printed("old client path")); ok(printed("tainted by 'VertiCrop'"))
+  eq(#passed, 1); ok(passed[1]:find("SkinAddon", 1, true))
+end)
+
+test("the self-test builds the size line, the box tooltip and the addon menu", function()
+  local ns = M.load({ compartment = true })
+  local names = {}
+  for _, s in ipairs(ns.SelfTestSteps()) do names[s.name] = true end
+  ok(names["addon menu: tooltip and clicks"], "addon menu step on Mainline")
+  local realSize, realTip = ns.SizeLine, ns.TouchMoverTip
+  ns.SizeLine = function() error("size line broke") end
+  ns.TouchMoverTip = function() error("box tip broke") end
+  ns.SelfTest(); drive(ns)
+  ns.SizeLine, ns.TouchMoverTip = realSize, realTip
+  ok(printed("size line broke")); ok(printed("box tip broke"))
+  ok(not ns.OptionsShown(), "the menu click's window closed again")
+  ns = M.load()
+  for _, s in ipairs(ns.SelfTestSteps()) do ok(not s.name:find("addon menu", 1, true), "no menu on Classic") end
+end)

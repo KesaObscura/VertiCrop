@@ -3,6 +3,13 @@
 **VertiCrop 1.6.8**
 
 - Behind the scenes: more automatic checks (also on every pull request on GitHub), so fewer bugs reach you
+- `/vcrop selftest`:
+  - it no longer starts in recording mode: it would show zones and windows in your clip;
+  - your own key or click during the test (recording key, overlay key, the settings window, `/vcrop tiktok`) ends the test first, then does what you asked; the settings window you clicked in stays open;
+  - the platform steps now draw the zones even when you have them off;
+  - one broken thing gives one line (with the number of steps), not dozens;
+  - an error while your settings come back, and an action the game blocked, are reported now;
+  - it also checks the chat line after a size change, the tooltip of the combat text box and the addon menu at the minimap
 - Less work in the background: a size or UI scale change (or dragging the game window border) redraws the overlay once, the hidden settings window is no longer refreshed, the darkening slider redraws only when the value changes
 
 **VertiCrop 1.6.7**

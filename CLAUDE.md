@@ -86,7 +86,13 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
 - Self-test (`SelfTest.lua`): the steps run with `ns.quiet` (no chat lines from `ns.Say`, so every
   addon chat line goes through `ns.Say`); a test cut off by /reload or logout is restored by
   `ns.SelfTestRecover`, called from Core's first PLAYER_ENTERING_WORLD after enabled/rec are set
-  (one handler: the game gives no fixed order between frames); Reset ends a running test first.
+  (one handler: the game gives no fixed order between frames); Reset ends a running test first, and
+  so does every own action of the player (`ns.PlayerAction`: overlay/recording keys, window changes,
+  `/vcrop <platform|format>`; not what a step does, `ns.inStep`); from the window the window stays
+  open. It does not start in recording mode (`L.stRecFirst`). Errors are grouped by message with
+  their steps (at most 10 lines); errors while the player's state comes back are "end";
+  ADDON_ACTION_BLOCKED/FORBIDDEN naming VertiCrop are noted; the error handler keeps only our files'
+  errors and "tainted by 'VertiCrop'".
 - At login `enabled` and `rec` are set off (ADDON_LOADED); after a /reload
   (PLAYER_ENTERING_WORLD isReloadingUi) they come back. Reset keeps
   `enabled`, `seen`, `news` and `pos`, and `rec` when the overlay is shown (no zones in a running clip). Chat lines come after the loading screen: msgFirst on a new

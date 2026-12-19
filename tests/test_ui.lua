@@ -599,10 +599,12 @@ test("the Reset button shown from Off gives the low-resolution warning on the cl
 end)
 
 test("the Reset button during a self-test uses the player's mode, not the test step's", function()
-  for _, start in ipairs({ "off", "rec", "layout" }) do
+  -- (the self-test does not start in recording mode; "hidden rec": rec set, overlay hidden = Off)
+  for _, start in ipairs({ "off", "hidden rec", "layout" }) do
     local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
-    if start ~= "off" then ns.SetMode(start) end
-    eq(ns.Mode(), start, start .. ": player's mode before the test")
+    if start == "layout" then ns.SetMode("layout") end
+    if start == "hidden rec" then VertiCrop_ToggleRec(); VertiCrop_Toggle() end
+    eq(ns.Mode(), start == "layout" and "layout" or "off", start .. ": player's mode before the test")
     ns.SelfTest()
     local t = ns.selfTestTimer
     -- step the timer until a test step shows the layout, whatever the step length
@@ -614,5 +616,6 @@ test("the Reset button during a self-test uses the player's mode, not the test s
     reset.scripts.OnClick(reset); reset.scripts.OnClick(reset)
     ok(not ns.SelfTestRunning(), start .. ": test ended")
     eq(ns.Mode(), "layout", start .. ": the Reset shows the layout view")
+    ok(ns.OptionsShown(), start .. ": the window the player clicked in stays open")
   end
 end)

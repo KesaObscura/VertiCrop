@@ -98,6 +98,8 @@ function methods:RegisterEvent(e)
   if M.unknownEvents and M.unknownEvents[e] then error("unknown event " .. e) end
   self.events[e] = true
 end
+function methods:UnregisterEvent(e) self.events[e] = nil end
+function methods:UnregisterAllEvents() self.events = {} end
 function methods:EnableMouse(v) self.mouse = v end
 function methods:CreateTexture(_, layer)
   local t = new("Texture", self)

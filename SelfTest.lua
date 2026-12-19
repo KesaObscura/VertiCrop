@@ -42,7 +42,11 @@ do
       add("aspect=" .. a.short, function(db) on(db) db.aspect = a.id end)
     end
     for _, p in ipairs(ns.PLATFORMS) do
-      add("platform=" .. p.id, function(db) on(db) db.aspect, db.platform = "9x16", p.id end)
+      -- zones, box and labels on: the player's own setting may have them off, then nothing is drawn
+      add("platform=" .. p.id, function(db)
+        on(db)
+        db.aspect, db.platform, db.zones, db.box, db.labels = "9x16", p.id, true, true, true
+      end)
     end
     for _, k in ipairs({ "zones", "box", "grid", "labels" }) do
       add(k .. " flipped", function(db) on(db) db.aspect = "9x16" db[k] = not db[k] end)
@@ -65,7 +69,11 @@ do
       add(v[1] .. "=" .. v[2], function(db) on(db) db.ctMove = true db[v[1]] = v[2] end)
     end
     add("ctMove off", function(db) on(db) ns.SetCombatTextMove(false) end)
-    add("combat text box", function(db) on(db) ns.ToggleTextMover(true) end)
+    add("combat text box and its tooltip", function(db)
+      on(db)
+      ns.ToggleTextMover(true)
+      if ns.TouchMoverTip then ns.TouchMoverTip() end
+    end)
     -- the settings window, every tooltip, the copy box
     add("settings window and tooltips", function(db)
       on(db)
@@ -106,7 +114,22 @@ do
       ns.KeyLine("VERTICROP_REC")
       ns.KeyLine("VERTICROP_OPTIONS")
     end)
-    add("window size check", function(db) on(db) ns.CheckSize() end)
+    add("window size check and its chat line", function(db)
+      on(db)
+      ns.CheckSize()
+      local w, h = ns.PhysicalSize()
+      if w then ns.SizeLine(w, h) end
+    end)
+    -- the addon menu at the minimap (Retail, Forever): tooltip and both clicks
+    if _G.AddonCompartmentFrame then
+      add("addon menu: tooltip and clicks", function(db)
+        on(db)
+        VertiCrop_OnCompartmentEnter(nil, UIParent)
+        VertiCrop_OnCompartmentLeave()
+        VertiCrop_OnCompartmentClick(nil, { buttonName = "LeftButton" })
+        VertiCrop_OnCompartmentClick(nil, "RightButton")
+      end)
+    end
     -- where trouble is most likely: many things at once, at the ends of the ranges
     add("everything on, TikTok, darkest", function(db)
       on(db)
@@ -131,15 +154,42 @@ do
   timer:Hide()
   ns.selfTestTimer = timer
 
-  local function Note(msg)
+  -- one entry per error message with the steps it came from: a broken shared function (Render,
+  -- the window) gives one line, not one per step
+  local function Note(msg, where)
     if not run then return end
     local step = run.steps[run.i]
-    local line = (step and step.name or "start") .. ": " .. tostring(msg)
-    if not run.seen[line] then
-      run.seen[line] = true
-      run.errors[#run.errors + 1] = line
+    local name = where or (step and step.name) or "start"
+    msg = tostring(msg)
+    local e = run.seen[msg]
+    if not e then
+      e = { msg = msg, steps = {}, named = {} }
+      run.seen[msg] = e
+      run.errors[#run.errors + 1] = e
+    end
+    if not e.named[name] then
+      e.named[name] = true
+      e.steps[#e.steps + 1] = name
     end
   end
+
+  local MAX_LINES = 10 -- a flooded chat hides the header; the rest is counted
+  local function ErrorLines(errors)
+    local out = {}
+    for i, e in ipairs(errors) do
+      if i > MAX_LINES then
+        out[#out + 1] = ("... +%d"):format(#errors - MAX_LINES)
+        break
+      end
+      local names = {}
+      for j = 1, math.min(3, #e.steps) do names[j] = e.steps[j] end
+      local where = table.concat(names, ", ")
+      if #e.steps > 3 then where = where .. (" +%d"):format(#e.steps - 3) end
+      out[#out + 1] = where .. ": " .. e.msg
+    end
+    return out
+  end
+  ns.SelfTestErrorLines = ErrorLines
 
   -- the window and the combat text box belong to single steps
   local function Tidy()
@@ -152,7 +202,7 @@ do
     if ns.ApplyCombatText then ns.ApplyCombatText() end
   end
 
-  local function Finish(stopped)
+  local function Finish(stopped, keepWindow)
     local db = ns.db
     -- the test ends here whatever fails below: never "already running" without a timer
     local r = run
@@ -164,13 +214,30 @@ do
     if r.oldHandler and seterrorhandler and geterrorhandler and geterrorhandler() == r.handler then
       seterrorhandler(r.oldHandler)
     end
-    pcall(Tidy)
-    Restore(db, db.selftestBackup)
+    -- the player's own state comes back; an error here goes into the list too ("end"), the summary
+    -- must not say "no errors" over a half-restored screen
+    local function Try(f, ...)
+      local ok, err = pcall(f, ...)
+      if not ok then
+        local msg = tostring(err)
+        local e = r.seen[msg]
+        if not e then
+          e = { msg = msg, steps = {}, named = {} }
+          r.seen[msg] = e
+          r.errors[#r.errors + 1] = e
+        end
+        if not e.named["end"] then e.named["end"] = true; e.steps[#e.steps + 1] = "end" end
+      end
+    end
+    Try(Tidy)
+    Try(Restore, db, db.selftestBackup)
     db.selftestBackup = nil
-    if ns.OptionsShown and ns.OptionsShown() ~= r.window then pcall(ns.ToggleOptions, r.window) end
+    if keepWindow then r.window = true end
+    if ns.OptionsShown and ns.OptionsShown() ~= r.window then Try(ns.ToggleOptions, r.window) end
     -- the combat text box was open before the test: open again (never in recording mode)
-    if r.mover and r.window and ns.ToggleTextMover then pcall(ns.ToggleTextMover, true) end
-    pcall(Draw)
+    if r.mover and r.window and ns.ToggleTextMover then Try(ns.ToggleTextMover, true) end
+    Try(Draw)
+    if r.blockEvents then timer:UnregisterAllEvents() end
     local done, total = r.i - 1, #r.steps
     if not stopped then done = total end
     local where = r.combat and L.stCombat or L.stNoCombat
@@ -183,7 +250,7 @@ do
     end
     if #errors > 0 then
       ns.Say(L.stErrors)
-      for _, e in ipairs(errors) do print(e) end
+      for _, line in ipairs(ErrorLines(errors)) do print(line) end
     end
   end
 
@@ -205,7 +272,9 @@ do
     if not ok then Note(err) end
     Restore(db, db.selftestBackup)
     if ns.OptionsShown and ns.OptionsShown() then pcall(ns.ToggleOptions, false) end
+    ns.inStep = true -- what a step does is not the player's action (see ns.PlayerAction)
     ok, err = pcall(step.fn, db)
+    ns.inStep = false
     if not ok then Note(err) end
     ns.Validate(db)
     ok, err = pcall(Draw)
@@ -219,6 +288,10 @@ do
     timer:Show()
   end
 
+  timer:SetScript("OnEvent", function(_, _, addon, what)
+    if run and addon == "VertiCrop" then Note("blocked: " .. tostring(what)) end
+  end)
+
   timer:SetScript("OnUpdate", function(self, elapsed)
     if not run then self:Hide() return end
     run.wait = run.wait + (elapsed or 0)
@@ -231,12 +304,15 @@ do
 
   function ns.SelfTestRunning() return run ~= nil end
 
-  function ns.SelfTest(stop)
+  -- keepWindow: the player stopped it from the settings window, which stays open
+  function ns.SelfTest(stop, keepWindow)
     if stop then
-      if run then Finish(true) else ns.Say(L.stNotRunning) end
+      if run then Finish(true, keepWindow) else ns.Say(L.stNotRunning) end
       return
     end
     if run then ns.Say(L.stRunning) return end
+    -- the steps show zones, the windows and the combat text box: not in a running clip
+    if ns.Mode() == "rec" then ns.Say(L.stRecFirst) return end
     local db = ns.db
     db.selftestBackup = Save(db)
     run = { steps = Steps(), i = 0, errors = {}, seen = {}, time = 0, wait = 0,
@@ -250,10 +326,19 @@ do
       run.oldHandler = old
       -- after the test (if another addon wrapped this handler) it only passes errors on
       run.handler = function(e, ...)
-        if run and tostring(e):find("VertiCrop", 1, true) then return Note(e) end
+        -- our files, or Blizzard code tainted by us (secret values); not another addon's error
+        -- that only names one of our frames
+        local s = tostring(e)
+        if run and (s:find("AddOns[/\\]VertiCrop[/\\]") or s:find("'VertiCrop'", 1, true)) then
+          return Note(e)
+        end
         if old then return old(e, ...) end
       end
       seterrorhandler(run.handler)
+    end
+    -- an action the game blocked comes as an event, not as a Lua error
+    for _, ev in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do
+      if pcall(timer.RegisterEvent, timer, ev) then run.blockEvents = true end
     end
     ns.Say(L.stStart:format(#run.steps, math.ceil(#run.steps * STEP)))
     Next()
