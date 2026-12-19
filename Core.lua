@@ -242,7 +242,6 @@ local overlay = CreateFrame("Frame", "VertiCropOverlay", UIParent)
 overlay:SetAllPoints(UIParent)
 overlay:SetFrameStrata("DIALOG")
 overlay:Hide()
-ns.overlay = overlay
 
 local LAYERS = { mask = "BACKGROUND", zone = "BORDER", shadow = "BORDER", shadowGrid = "BORDER", edge = "ARTWORK",
   grid = "ARTWORK", box = "ARTWORK", border = "OVERLAY" }
@@ -602,7 +601,23 @@ for _, e in ipairs({ "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED" }) do
 end
 local NEWS = "1.5" -- the last version with news worth one chat line for players who update
 local saved, entered
+
+-- size and scale changes come as two events plus UIParent's OnSizeChanged, and a dragged window
+-- border fires many of them: one render on the next frame for all of them
+local renderSoon = CreateFrame("Frame")
+renderSoon:Hide()
+renderSoon:SetScript("OnUpdate", function(self)
+  self:Hide()
+  ns.Render()
+end)
+function ns.RenderSoon() renderSoon:Show() end
+ns.renderSoon = renderSoon
+
 events:SetScript("OnEvent", function(_, event, arg1, arg2)
+  if event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED" then
+    ns.RenderSoon()
+    return
+  end
   if event == "ADDON_LOADED" then
     if arg1 ~= ADDON then return end
     VertiCropDB = Validate(type(VertiCropDB) == "table" and VertiCropDB or {})
@@ -670,6 +685,6 @@ events:HookScript("OnEvent", function(_, event)
   end
 end)
 UIParent:HookScript("OnSizeChanged", function()
-  ns.Render()
+  ns.RenderSoon()
   ns.SizeChanged()
 end)

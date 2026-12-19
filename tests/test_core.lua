@@ -260,7 +260,24 @@ test("redraws when the screen size changes", function()
   local before = M.shownTextures("BACKGROUND")[1].w
   UIParent.w = 1024
   UIParent.scripts.OnSizeChanged(UIParent)
+  local soon = T.M.ns.renderSoon
+  soon.scripts.OnUpdate(soon, 0.01) -- on the next frame
   ok(M.shownTextures("BACKGROUND")[1].w < before)
+end)
+
+test("many size events (a dragged window border) render once, on the next frame", function()
+  local ns = M.load()
+  local real, n = ns.Render, 0
+  ns.Render = function() n = n + 1; return real() end
+  M.fire("DISPLAY_SIZE_CHANGED"); M.fire("UI_SCALE_CHANGED")
+  for _ = 1, 5 do UIParent.scripts.OnSizeChanged(UIParent) end
+  eq(n, 0, "nothing drawn during the drag")
+  ok(ns.renderSoon:IsShown())
+  ns.renderSoon.scripts.OnUpdate(ns.renderSoon, 0.01)
+  eq(n, 1, "one render")
+  ok(not ns.renderSoon:IsShown())
+  ok(ns.sizeWatch:IsShown(), "the size check still runs")
+  ns.Render = real
 end)
 
 test("slash commands", function()

@@ -22,7 +22,7 @@ local GAME_START_Y = 384 / 768 -- the game's start, share of the WorldFrame heig
 local GAME_RISE = 225 / 768    -- how far the game's text scrolls up, same units
 local GAME_SECONDS = 1.9       -- in this time
 local GAME_TEXT_HEIGHT = 25    -- height of the game's messages, CombatText units
-local HOLD = 3600              -- one animation cycle; it repeats
+local HOLD = 86400             -- one animation cycle (a day: the restart practically never comes)
 
 local shiftGroup, shift, origStrata, mover
 local moverBuilt -- set on the last line of BuildMover(): a half-built box is never used
@@ -55,7 +55,6 @@ local function GameTextOn()
   local get = (C_CVar and C_CVar.GetCVar) or GetCVar
   return not get or get("enableFloatingCombatText") ~= "0"
 end
-ns.GameCombatTextOn = GameTextOn
 
 -- shift from the game's start point to the saved one, in the CombatText frame's own units
 function ns.CombatTextShift()
@@ -250,6 +249,7 @@ function ns.ToggleTextMover(show)
     if mover:GetScript("OnUpdate") then -- hidden while dragged (Esc, the recording key)
       mover:SetScript("OnUpdate", nil)
       mover:StopMovingOrSizing()
+      if mover.SetUserPlaced then mover:SetUserPlaced(false) end
       ReadMover()
     end
     mover:Hide()

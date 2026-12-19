@@ -3,6 +3,7 @@
 **VertiCrop 1.6.8**
 
 - Behind the scenes: more automatic checks (also on every pull request on GitHub), so fewer bugs reach you
+- Less work in the background: a size or UI scale change (or dragging the game window border) redraws the overlay once, the hidden settings window is no longer refreshed, the darkening slider redraws only when the value changes
 
 **VertiCrop 1.6.7**
 

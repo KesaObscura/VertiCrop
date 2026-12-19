@@ -144,7 +144,7 @@ do
   -- the window and the combat text box belong to single steps
   local function Tidy()
     if ns.TextMoverShown and ns.TextMoverShown() then ns.ToggleTextMover(false) end
-    if _G.VertiCropCopy then VertiCropCopy:Hide() end
+    if ns.HideCopy then ns.HideCopy() end
   end
 
   local function Draw()

@@ -203,6 +203,8 @@ test("Move... is greyed out in recording mode, the box never opens there", funct
   for _, o in ipairs(controls("Button")) do if o.text == ns.L.btnCTMove then move = o end end
   ok(move and move:IsEnabled())
   VertiCrop_ToggleRec()
+  ok(not ns.OptionsShown(), "recording mode closed the window")
+  ns.ToggleOptions(true) -- opened again in recording mode
   ok(not move:IsEnabled(), "greyed out")
   move.scripts.OnEnter(move)
   ok(table.concat(GameTooltip.lines or {}, " "):find(ns.L.ctMoveRec, 1, true), "tooltip says why")

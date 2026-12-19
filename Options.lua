@@ -142,7 +142,8 @@ function ns.SetMode(mode)
 end
 
 function ns.RefreshOptions()
-  if not built or not ns.db then return end
+  -- a hidden window is refreshed when it opens (OnShow)
+  if not built or not ns.db or not win:IsShown() then return end
   local d = ns.db
   refreshing = true
   local is916 = d.aspect == "9x16"
@@ -234,6 +235,8 @@ local function Build()
   win:SetScript("OnDragStart", win.StartMoving)
   win:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
+    -- the place is ns.db.pos, not the client's layout cache
+    if self.SetUserPlaced then self:SetUserPlaced(false) end
     local point, _, relPoint, x, y = self:GetPoint()
     if point and ns.db then ns.db.pos = { point, relPoint, x, y } end
   end)
@@ -338,7 +341,9 @@ local function Build()
   end)
   slider:SetScript("OnValueChanged", function(_, value)
     if refreshing then return end
-    Change("alpha", floor(value / 5 + 0.5) * 5)
+    local v = floor(value / 5 + 0.5) * 5
+    if ns.db and v == ns.db.alpha then return end -- a drag inside one 5 % step changes nothing
+    Change("alpha", v)
   end)
   Tip(slider, function() return L.optAlpha:format(ns.db.alpha) end, L.tipAlpha)
 
@@ -398,6 +403,7 @@ local function Build()
       edit:HighlightText()
     end
   end
+  function ns.HideCopy() copy:Hide() end
   function ns.ShowCopy(noFocus)
     copy:Show()
     edit:SetText(CopyText())
@@ -487,7 +493,12 @@ function ns.ToggleOptions(show)
   -- a build that failed on some client gave one error at the click; it must not break the overlay
   if not built then return end
   if show == nil then show = not win:IsShown() end
-  if show then win:Show(); ns.RefreshOptions() else win:Hide() end
+  -- Show runs OnShow, which refreshes; an open window is refreshed again on purpose
+  if show then
+    if win:IsShown() then ns.RefreshOptions() else win:Show() end
+  else
+    win:Hide()
+  end
 end
 
 ------------------------------------------------------------------------
