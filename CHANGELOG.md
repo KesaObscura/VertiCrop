@@ -7,7 +7,7 @@
 - "Move..." in the settings window stays usable when the mode row says Off
 - `/vcrop` back into recording mode closes the settings window and the combat text box: they never end up in a clip; the chat says "recording mode on" then, not "overlay on"
 - The warning about soft clips at low resolutions now also comes with the recording key, `/vcrop rec` and `/vcrop tiktok`, not only with `/vcrop`
-- `/vcrop reset` in recording mode keeps recording mode: no zones pop up in a running clip; the Reset button in the window shows the layout view
+- `/vcrop reset` in recording mode keeps recording mode: no zones pop up in a running clip; the Reset button in the window shows the layout view, so you see the reset
 - The percentages for video editors round inward: on ultrawide screens the crop no longer takes in the frame border
 - Players who never move the combat text: VertiCrop no longer adds anything to the game's combat text frame
 - OBS help (README and CurseForge page): enter the crop values in OBS as they are, also on a 1080×1920 canvas; the old advice to scale them was wrong

@@ -533,3 +533,52 @@ test("a window that failed to build is not left on screen", function()
   CreateFrame = orig
   ok(not VertiCropOptions:IsShown(), "hidden")
 end)
+
+test("Off clicked while already off ends a recording mode left set and keeps the combat text box", function()
+  local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
+  VertiCrop_ToggleRec(); VertiCrop_Toggle()
+  ns.ToggleOptions(true)
+  ns.ToggleTextMover(true)
+  ns.SetMode("off")
+  ok(ns.TextMoverShown(), "box kept")
+  eq(ns.db.rec, false, "recording mode no longer set")
+  VertiCrop_Toggle()
+  eq(ns.Mode(), "layout", "the overlay key now shows the layout")
+end)
+
+test("the Reset button in a window opened with the overlay off shows the layout view", function()
+  local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
+  ns.ToggleOptions(true)
+  local reset
+  for _, b in ipairs(controls("Button")) do if b.text == ns.L.btnReset then reset = b end end
+  reset.scripts.OnClick(reset); reset.scripts.OnClick(reset)
+  eq(ns.Mode(), "layout")
+end)
+
+test("Reset asks for 3 seconds, then is a plain Reset again", function()
+  local ns, win = open({ db = { alpha = 35 } })
+  local reset
+  for _, b in ipairs(controls("Button")) do if b.text == ns.L.btnReset then reset = b end end
+  reset.scripts.OnClick(reset)
+  reset.scripts.OnUpdate(reset, 2.9)
+  eq(reset.text, ns.L.btnResetSure, "still asking after 2.9 s")
+  reset.scripts.OnUpdate(reset, 0.2)
+  eq(reset.text, ns.L.btnReset, "disarmed after 3 s")
+  reset.scripts.OnClick(reset)
+  eq(ns.db.alpha, 35, "one click after the timeout resets nothing")
+end)
+
+test("a combat text box that failed to build is not left on screen and does not break the overlay", function()
+  local ns = M.load()
+  local orig = CreateFrame
+  CreateFrame = function(kind, name, ...)
+    local f = orig(kind, name, ...)
+    if name == "VertiCropTextMover" then f.SetSize = function() error("simulated") end end
+    return f
+  end
+  ok(not pcall(ns.ToggleTextMover, true), "the failed build gives an error")
+  CreateFrame = orig
+  ok(not VertiCropTextMover:IsShown(), "hidden")
+  ok(pcall(ns.ToggleTextMover, true), "a later click does not throw")
+  ok(pcall(VertiCrop_ToggleRec), "recording key works")
+end)
