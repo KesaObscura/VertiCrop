@@ -511,12 +511,16 @@ test("a window refresh error keeps the stack of the failing line; the chat shows
   local ns = M.load()
   _G.geterrorhandler = function() return handler or function(e) got[#got + 1] = e end end
   _G.seterrorhandler = function(h) handler = h end
-  _G.debugstack = function() return "<refresh stack>" end
+  -- a real stack, so the test sees where it was taken: it must name the function that failed
+  _G.debugstack = function(level) return "<refresh stack>\n" .. debug.traceback("", (level or 1) + 1) end
   local real = ns.KeyName
-  ns.KeyName = function(b) -- only in the window refresh (16:9 steps), not in the key names step
+  local broken = function(b) -- only in the window refresh (16:9 steps), not in the key names step
     if ns.db.aspect == "16x9" then error("refresh broke") end
     return real(b)
   end
+  ns.KeyName = broken
+  -- the line of error() inside it, as a stack frame
+  local where = "test_selftest.lua:" .. (debug.getinfo(broken, "S").linedefined + 1) .. ": in function"
   ns.SelfTest()
   drive(ns)
   ns.KeyName = real
@@ -524,7 +528,49 @@ test("a window refresh error keeps the stack of the failing line; the chat shows
   for _, l in ipairs(M.printed) do ok(not l:find("<refresh stack>", 1, true), "no stack in chat: " .. l) end
   ok(printed("refresh broke"), "named in chat")
   local found
-  for _, e in ipairs(got) do if e:find("<refresh stack>", 1, true) then found = true end end
+  for _, e in ipairs(got) do if e:find("<refresh stack>", 1, true) and e:find(where, 1, true) then found = true end end
+  ok(found, "the failing function's stack reached BugSack: " .. table.concat(got, " | "))
+  _G.geterrorhandler, _G.seterrorhandler = nil, nil
+end)
+
+test("a refresh error while the settings come back: one chat line, the stack only for BugSack", function()
+  local handler
+  local got = {}
+  local ns = M.load()
+  _G.geterrorhandler = function() return handler or function(e) got[#got + 1] = e end end
+  _G.seterrorhandler = function(h) handler = h end
+  _G.debugstack = function() return "<end stack line 1>\n<end stack line 2>" end
+  ns.ToggleOptions(true) -- open before the test: it opens again at the end
+  ns.SelfTest()
+  drive(ns, #ns.SelfTestSteps() - 1)
+  local real = ns.KeyName
+  ns.KeyName = function() error("end refresh broke") end
+  drive(ns)
+  ns.KeyName = real
+  _G.debugstack = nil
+  ok(printed("end refresh broke"), table.concat(M.printed, "\n"))
+  for _, l in ipairs(M.printed) do ok(not l:find("<end stack", 1, true), "no stack in chat: " .. l) end
+  local found
+  for _, e in ipairs(got) do if e:find("end refresh broke", 1, true) and e:find("<end stack", 1, true) then found = true end end
   ok(found, "the stack reached BugSack: " .. table.concat(got, " | "))
+  _G.geterrorhandler, _G.seterrorhandler = nil, nil
+end)
+
+test("an error with its own stack that reaches our handler keeps that stack, not the handler's", function()
+  local handler
+  local got = {}
+  local ns = M.load()
+  _G.geterrorhandler = function() return handler or function(e) got[#got + 1] = e end end
+  _G.seterrorhandler = function(h) handler = h end
+  _G.debugstack = function() return "<handler stack>" end
+  ns.SelfTest()
+  -- in the game an OnShow refresh error goes to the handler, with the failing line's stack inside
+  handler("Interface/AddOns/VertiCrop/Options.lua:181: onshow refresh broke\n<failing line stack>")
+  drive(ns)
+  _G.debugstack = nil
+  local found
+  for _, e in ipairs(got) do if e:find("<failing line stack>", 1, true) then found = true end end
+  ok(found, table.concat(got, " | "))
+  ok(not printed("<failing line stack>"), "not in chat")
   _G.geterrorhandler, _G.seterrorhandler = nil, nil
 end)

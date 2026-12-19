@@ -166,7 +166,7 @@ do
     msg = tostring(msg)
     -- an error that carries its stack (the window refresh): the first line for the chat
     local first, rest = msg:match("^([^\n]*)\n(.+)$")
-    if first then msg, stack = first, stack or rest end
+    if first then msg, stack = first, rest end -- the embedded stack is the failing line's: it wins
     local e = run.seen[msg]
     if not e then
       e = { msg = msg, steps = {}, named = {} }
@@ -228,6 +228,8 @@ do
     -- must not say "no errors" over a half-restored screen
     local function AddEnd(err)
       local msg = tostring(err)
+      local first, rest = msg:match("^([^\n]*)\n(.+)$") -- the chat gets the message, BugSack the stack
+      if first then msg = first; r.stack = r.stack or (first .. "\n" .. rest) end
       local e = r.seen[msg]
       if not e then
         e = { msg = msg, steps = {}, named = {} }
