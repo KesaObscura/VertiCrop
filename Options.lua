@@ -14,6 +14,7 @@ local TEXT_ON, TEXT_OFF = { 1, 1, 1 }, { 0.5, 0.5, 0.5 }
 
 -- every frame with a tooltip, for the self-test
 local tips = {}
+local tipsBase -- the tips before the first window build
 
 -- hover: an optional texture shown while the mouse is over f (shows that it can be clicked)
 local function Tip(f, title, text, hover)
@@ -145,8 +146,15 @@ end
 
 -- force: the self-test refreshes the hidden window in every step's state (errors that show only
 -- with one format or platform); everyone else leaves a hidden window to OnShow
+local Refresh
 function ns.RefreshOptions(force)
   if not built or not ns.db or not (force or win:IsShown()) then return end
+  -- an error must not leave the controls deaf (they ignore input while refreshing)
+  local ok, err = pcall(Refresh)
+  refreshing = false
+  if not ok then error(err, 0) end
+end
+function Refresh()
   local d = ns.db
   refreshing = true
   local is916 = d.aspect == "9x16"
@@ -214,8 +222,11 @@ local function Section(parent, text, y)
 end
 
 local function Build()
-  -- a build that failed before left its widgets in these lists: start them again
-  checks, radios, tips = {}, {}, {}
+  -- a build that failed before left its widgets in these lists: start them again (tips keeps what
+  -- came before the first build: the AddOns page button)
+  checks, radios = {}, {}
+  tipsBase = tipsBase or #tips
+  for i = #tips, tipsBase + 1, -1 do tips[i] = nil end
   win = CreateFrame("Frame", "VertiCropOptions", UIParent)
   win:Hide() -- a build that fails halfway leaves nothing on screen
   win:SetSize(330, 584)
@@ -432,7 +443,11 @@ local function Build()
   moveButton:SetSize(130, 22)
   moveButton:SetPoint("TOPLEFT", 40, y - 44)
   -- a running self-test ends first: its next step would close the box and undo a drag
-  moveButton:SetScript("OnClick", function() ns.PlayerAction(true); ns.ToggleTextMover() end)
+  moveButton:SetScript("OnClick", function()
+    local want = not (ns.TextMoverShown and ns.TextMoverShown()) -- what the player sees, as above
+    ns.PlayerAction(true)
+    ns.ToggleTextMover(want)
+  end)
   Tip(moveButton, function()
     return ns.TextMoverShown and ns.TextMoverShown() and L.btnCTDone or L.btnCTMove
   end, function()
@@ -498,6 +513,11 @@ end
 function ns.OptionsShown() return win and win:IsShown() or false end
 
 -- show = true opens, false closes, nil toggles
+-- built and hidden (the self-test refreshes it in every step)
+function ns.BuildOptions()
+  if not built then Build() end
+end
+
 function ns.ToggleOptions(show)
   -- a build that failed on some client gives its error at every click (built again, not a
   -- silent dead button); it must not break the overlay

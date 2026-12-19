@@ -23,7 +23,10 @@ T.ALLOWED_GLOBALS = {
 local addonWrites = {}
 setmetatable(_G, { __newindex = function(t, k, v)
   local src = debug.getinfo(2, "S").source or ""
-  if v ~= nil and not src:find("tests[/\\]") and not src:find("^=") then addonWrites[k] = src end
+  -- the tests and the mock live in <root>tests/ (a prefix: the checkout itself may sit under a
+  -- folder named tests)
+  local testsDir = "@" .. (M.ROOT or "") .. "tests/"
+  if v ~= nil and src:sub(1, #testsDir) ~= testsDir and src:sub(1, 1) == "@" then addonWrites[k] = src end
   rawset(t, k, v)
 end })
 T.GLOBALS_MT = getmetatable(_G)

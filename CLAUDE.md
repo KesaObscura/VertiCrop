@@ -90,9 +90,12 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
   a running test first, and so does every own action of the player (`ns.PlayerAction`:
   overlay/recording/options keys, the addon menu, window changes, "Move...", `/vcrop
   <platform|format>`; not what a step does, `ns.inStep`); from the window the window stays open
-  (every step closes it, so anything the player opens during a test would vanish). It does not
-  start in recording mode (`L.stRecFirst`). Every step refreshes the hidden window in its own state
-  (`ns.RefreshOptions(true)`; for the player a hidden window waits for OnShow). Errors are grouped
+  (every step closes it, so anything the player opens during a test would vanish). The options
+  key, the addon menu and "Move..." read what the player sees before ending the test and set that
+  (a toggle would flip the state of before the test). It does not
+  start in recording mode (`L.stRecFirst`). The window is built (hidden, `ns.BuildOptions`) before
+  step 1 and every step refreshes it in its own state (`ns.RefreshOptions(true)`; for the player a
+  hidden window waits for OnShow); a failed refresh never leaves `refreshing` set. Errors are grouped
   by message with their steps (at most 10 lines); errors while the player's state comes back are
   "end", also from scripts the restore runs (our handler stays until the restore is done); a failed
   restore keeps `selftestBackup`; the first failed step's stack goes to the old handler (BugSack)

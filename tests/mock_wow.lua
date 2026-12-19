@@ -245,8 +245,6 @@ function M.reset(opts)
     panel.shown = opts.gameOptionsShown or false
     panel.Hide = function() error("VertiCrop must not close " .. opts.gameOptions) end
     panel.Close = panel.Hide
-    _G.Settings = _G.Settings or {}
-    _G.Settings.CloseUI = function() error("VertiCrop must not close the game's options") end
   end
   _G.GameTooltip = new("GameTooltip", nil, "GameTooltip")
   -- like the client: a new owner starts an empty tooltip
@@ -266,6 +264,7 @@ function M.reset(opts)
     _G.Settings = {
       RegisterCanvasLayoutCategory = function(panel, name) return { panel = panel, name = name } end,
       RegisterAddOnCategory = function(c) M.categories[#M.categories + 1] = c end,
+      CloseUI = function() error("VertiCrop must not close the game's options") end,
     }
   elseif opts.interfaceOptions then
     M.categories = {}
@@ -283,10 +282,10 @@ function M.load(opts)
   M.reset(opts)
   M.ns = {}
   for _, f in ipairs(M.tocFiles()) do
-    assert(loadfile(M.ROOT .. f))("VertiCrop", M.ns)
+    assert(loadfile(M.ROOT .. f))(opts and opts.folder or "VertiCrop", M.ns)
   end
   if opts and opts.db then _G.VertiCropDB = opts.db end
-  M.fire("ADDON_LOADED", "VertiCrop")
+  M.fire("ADDON_LOADED", opts and opts.folder or "VertiCrop")
   M.fire("PLAYER_LOGIN")
   -- isInitialLogin, isReloadingUi
   M.fire("PLAYER_ENTERING_WORLD", not (opts and opts.reload), opts and opts.reload or false)

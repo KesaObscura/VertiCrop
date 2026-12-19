@@ -521,8 +521,11 @@ end
 
 -- the key and /vcrop opt open and close the window, like the minimap menu
 function VertiCrop_OpenOptions()
+  -- what the player sees decides open or close: ending a self-test first puts back the window of
+  -- before the test, a plain toggle would then flip that one
+  local want = not (ns.OptionsShown and ns.OptionsShown())
   ns.PlayerAction() -- a self-test step would close the window the player just opened
-  if ns.ToggleOptions then ns.ToggleOptions() end
+  if ns.ToggleOptions then ns.ToggleOptions(want) end
 end
 
 -- addon menu at the minimap: left click settings, right click overlay on/off
@@ -531,9 +534,8 @@ function VertiCrop_OnCompartmentClick(_, input)
   local button = type(input) == "table" and input.buttonName or input
   if button == "RightButton" then
     VertiCrop_Toggle()
-  elseif ns.ToggleOptions then
-    ns.PlayerAction()
-    ns.ToggleOptions()
+  else
+    VertiCrop_OpenOptions()
   end
 end
 

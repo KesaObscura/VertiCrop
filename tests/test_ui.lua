@@ -745,3 +745,54 @@ test("the options key, the addon menu and Move... during a self-test end it firs
     if how == "move" then ok(ns.TextMoverShown(), "move: the box stays") end
   end
 end)
+
+test("during a self-test the options key and Move... do what the player sees, not the state before the test", function()
+  -- window open before the test, hidden by a step: the key opens it
+  local ns = M.load({ db = { seen = true, news = "1.5" } })
+  ns.ToggleOptions(true)
+  ns.SelfTest()
+  local t = ns.selfTestTimer
+  t.scripts.OnUpdate(t, 0.5) -- a step without the window
+  ok(not ns.OptionsShown(), "a step hid the window")
+  VertiCrop_OpenOptions()
+  ok(not ns.SelfTestRunning() and ns.OptionsShown(), "the key opened it")
+  -- window closed before the test, shown by a step: the key closes it
+  ns = M.load({ db = { seen = true, news = "1.5" } })
+  ns.SelfTest()
+  ok(stepUntilWindow(ns), "a step shows the window")
+  VertiCrop_OpenOptions()
+  ok(not ns.SelfTestRunning() and not ns.OptionsShown(), "the key closed it")
+  -- box open before the test, hidden by a step: Move... opens it
+  ns = M.load({ db = { seen = true, news = "1.5" } })
+  ns.ToggleOptions(true); ns.ToggleTextMover(true)
+  ns.SelfTest()
+  ok(stepUntilWindow(ns) and not ns.TextMoverShown(), "a window step without the box")
+  local move
+  for _, b in ipairs(controls("Button")) do if b.text == ns.L.btnCTMove then move = b end end
+  M.click(move)
+  ok(ns.TextMoverShown(), "Move... opened the box")
+end)
+
+test("the self-test touches the AddOns page button's tooltip, also after the window is built", function()
+  local ns = M.load({ settings = true })
+  local panel = M.categories[1].panel
+  local b
+  for _, c in ipairs(panel.children) do if c.kind == "Button" then b = c end end
+  ns.ToggleOptions(true)
+  local touched = false
+  local enter = b.scripts.OnEnter
+  b.scripts.OnEnter = function(...) touched = true; return enter(...) end
+  ns.TouchTooltips()
+  ok(touched)
+end)
+
+test("a refresh that fails does not leave the window's controls deaf", function()
+  local ns = M.load()
+  ns.ToggleOptions(true)
+  local real = ns.KeyName
+  ns.KeyName = function() error("refresh broke") end
+  ok(not pcall(ns.RefreshOptions))
+  ns.KeyName = real
+  M.click(find("CheckButton", "grid"))
+  eq(ns.db.grid, not ns.DEFAULTS.grid, "the next click still changes the setting")
+end)

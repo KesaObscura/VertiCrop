@@ -49,7 +49,7 @@ One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Ca
 
 ## OBS and your editor: record WoW in 9:16 (vertical canvas, Aitum Vertical)
 
-- **Crop afterwards:** record the full screen in recording mode and crop in your editor with the values from `/vcrop px`. The crop is centred, so a 9:16 project with "fill" gives the same picture.
+- **Crop afterwards:** record the full screen in recording mode and crop in your editor with the values from `/vcrop px`. The crop is centered, so a 9:16 project with "fill" gives the same picture.
 - **Vertical canvas:** set a 1080×1920 canvas in OBS (or a second vertical canvas: the Aitum Vertical plugin or the vertical output of newer OBS), add the game capture, right-click it > *Transform > Edit Transform* (Ctrl+E), enter the values from `/vcrop px` in *Crop*, then *Transform > Stretch to screen*: OBS records a ready vertical file. **Not as a *Crop/Pad* filter**: a filter belongs to the source and crops it on every canvas, your 16:9 stream too.
 - **Templates for your editor:** transparent 1080×1920 PNGs with the same dead zones and safe box, one per platform, on [GitHub](https://github.com/KesaObscura/VertiCrop/tree/main/docs/templates). Put one on top of your clip in CapCut, DaVinci Resolve or Premiere.
 - **Streaming in 16:9 at the same time:** your viewers see the overlay too. Lay out your UI with it, then switch it off with `/vcrop`; the crop values stay the same.
@@ -92,7 +92,7 @@ The safe zones are rounded from measured 1080×1920 layouts of YouTube Shorts, T
 - **Does it move or hide my UI?** No. It only draws on top (it moves only the game's combat text, if you tick *Move combat text*).
 - **Which game versions?** Retail, Classic Era, TBC Anniversary, Wrath and Cataclysm Classic, Mists of Pandaria Classic and WoW Forever, from one download (see *Tested so far*).
 - **How do I record WoW for TikTok or YouTube Shorts?** Lay out your UI with VertiCrop's 9:16 frame and safe zones, press the recording key, record the full screen (OBS Game Capture), then crop it with the values from `/vcrop px` and scale it to 1080×1920.
-- **What are the OBS crop values for 9:16 on a 1920×1080 screen?** 608×1080: crop 656 px left and 656 px right (34.2% each), then scale ×1.78 of the original size, or let your editor fill a 1080×1920 project (the crop is centred). `/vcrop px` gives the numbers for your own resolution and format.
+- **What are the OBS crop values for 9:16 on a 1920×1080 screen?** 608×1080: crop 656 px left and 656 px right (34.2% each), then scale ×1.78 of the original size, or let your editor fill a 1080×1920 project (the crop is centered). `/vcrop px` gives the numbers for your own resolution and format.
 - **Does VertiCrop record or control OBS?** No. It only draws on the game screen and tells you the crop values; you record and crop in OBS or your editor. It also cannot know whether you are recording: the recording key only switches the overlay.
 - **Does it work with ElvUI, Bartender or my unit frames?** Yes: VertiCrop never moves your frames, it only draws on top, so you move them with your UI addon as usual.
 

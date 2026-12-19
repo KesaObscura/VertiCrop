@@ -96,7 +96,7 @@ and the apps change their layout from time to time. Check your video in the app 
 ## OBS and your editor: record WoW in 9:16 (vertical canvas, Aitum Vertical)
 
 - **Crop afterwards:** record the full screen with recording mode on, then crop in your editor
-  with the values from `/vcrop px`. The crop is centred, so a 9:16 project with "fill" gives the
+  with the values from `/vcrop px`. The crop is centered, so a 9:16 project with "fill" gives the
   same picture.
 - **Vertical canvas:** set the OBS canvas (or a second vertical canvas, for example with the
   Aitum Vertical plugin or the vertical output of newer OBS) to 1080×1920, add your game capture,

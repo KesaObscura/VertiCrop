@@ -351,7 +351,8 @@ do
         -- that only names one of our frames
         local s = tostring(e)
         local mine = s:find(OURS) or s:find("'" .. ADDON .. "'", 1, true)
-        if mine and run then return Note(e) end
+        -- the erroring code is still on the stack here (that is how BugSack gets it)
+        if mine and run then return Note(e, nil, debugstack and debugstack(2) or nil) end
         -- while Finish restores the player's state (run is already nil)
         if mine and this.endErrors and not this.closing then return this.endErrors(e) end
         if old then return old(e, ...) end
@@ -361,6 +362,12 @@ do
     -- an action the game blocked comes as an event, not as a Lua error
     for _, ev in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do
       if pcall(timer.RegisterEvent, timer, ev) then run.blockEvents = true end
+    end
+    -- the window built (hidden) before step 1: every step refreshes it in its own state, also on
+    -- the first test after login
+    if ns.BuildOptions then
+      local ok, err = pcall(ns.BuildOptions)
+      if not ok then Note(err, "build") end
     end
     ns.Say(L.stStart:format(#run.steps, math.ceil(#run.steps * STEP)))
     Next()
@@ -372,7 +379,8 @@ do
   function ns.SelfTestRecover(reloading)
     local db = ns.db
     if run or not db or type(db.selftestBackup) ~= "table" then return end
-    Restore(db, db.selftestBackup)
+    -- a backup that cannot be restored must not break every loading screen: dropped then
+    pcall(Restore, db, db.selftestBackup)
     db.selftestBackup = nil
     if not reloading then db.enabled, db.rec = false, false end
     pcall(Draw)

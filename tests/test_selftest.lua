@@ -390,8 +390,7 @@ test("the self-test builds the size line, the box tooltip and the addon menu", f
 end)
 
 test("every step refreshes the hidden settings window in its own state (an error only in 16:9 is found)", function()
-  local ns = M.load()
-  ns.ToggleOptions(true); ns.ToggleOptions(false) -- built, hidden
+  local ns = M.load() -- the window never opened: the first test after login
   local real = ns.KeyName
   ns.KeyName = function(b)
     if ns.db.aspect == "16x9" then error("refresh broke in 16:9") end
@@ -400,7 +399,8 @@ test("every step refreshes the hidden settings window in its own state (an error
   ns.SelfTest()
   drive(ns)
   ns.KeyName = real
-  ok(printed("refresh broke in 16:9"), table.concat(M.printed, "\n"))
+  local line = printed("refresh broke in 16:9") or ""
+  ok(line:find("aspect=16:9", 1, true), "named after the 16:9 step: " .. table.concat(M.printed, "\n"))
 end)
 
 test("an error in a script the end of the test runs (the window's OnShow) is reported, not lost", function()
@@ -455,4 +455,48 @@ test("the first failed step's stack goes to the game's handler (BugSack) at the 
   for _, e in ipairs(got) do if e:find("crop text broke", 1, true) and e:find("<stack>", 1, true) then found = true end end
   ok(found, "the stack reached the old handler: " .. table.concat(got, " | "))
   _G.geterrorhandler, _G.seterrorhandler = nil, nil
+end)
+
+test("the error handler knows the addon by its folder name (a copy unpacked as VertiCrop-main)", function()
+  local handler
+  local passed = {}
+  local ns = M.load({ folder = "VertiCrop-main" })
+  _G.geterrorhandler = function() return handler or function(e) passed[#passed + 1] = e end end
+  _G.seterrorhandler = function(h) handler = h end
+  ns.SelfTest()
+  handler("Interface/AddOns/VertiCrop-main/Core.lua:5: ours broke")
+  handler("Interface/AddOns/Other/Other.lua:5: theirs broke")
+  M.fire("ADDON_ACTION_BLOCKED", "VertiCrop-main", "Frame:Show()")
+  drive(ns)
+  ok(printed("ours broke"), "our error in the list")
+  ok(printed("blocked: Frame:Show()"), "our blocked action")
+  eq(#passed, 1, "the other addon's error passed on")
+  _G.geterrorhandler, _G.seterrorhandler = nil, nil
+end)
+
+test("an error our handler catches during a step keeps its stack for BugSack too", function()
+  local handler
+  local got = {}
+  local ns = M.load()
+  _G.geterrorhandler = function() return handler or function(e) got[#got + 1] = e end end
+  _G.seterrorhandler = function(h) handler = h end
+  _G.debugstack = function() return "<handler stack>" end
+  ns.SelfTest()
+  handler("Interface/AddOns/VertiCrop/Options.lua:9: script broke")
+  drive(ns)
+  _G.debugstack = nil
+  local found
+  for _, e in ipairs(got) do if e:find("script broke", 1, true) and e:find("<handler stack>", 1, true) then found = true end end
+  ok(found, table.concat(got, " | "))
+  _G.geterrorhandler, _G.seterrorhandler = nil, nil
+end)
+
+test("a backup that cannot be restored at login is dropped, the loading screen goes on", function()
+  local ns = M.load()
+  ns.db.selftestBackup = { aspect = "9x16" } -- as left by a test cut off by a crash
+  local real = ns.Validate
+  ns.Validate = function() error("validate broke") end
+  ok(pcall(ns.SelfTestRecover, false), "no error at the loading screen")
+  ns.Validate = real
+  eq(ns.db.selftestBackup, nil)
 end)
