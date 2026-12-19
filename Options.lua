@@ -440,9 +440,11 @@ local function Build()
   reset:SetScript("OnClick", function(self)
     if self:GetScript("OnUpdate") then
       Disarm(self)
-      -- a change in the window shows the layout view (/vcrop reset in chat keeps the mode)
-      if ns.Mode() ~= "layout" then ns.LayoutView() end
+      -- a change in the window shows the layout view (/vcrop reset in chat keeps the mode); through
+      -- SetMode, so the overlay shown from Off gets the low-resolution warning like any other path
+      local mode = ns.Mode()
       ns.Reset()
+      if mode ~= "layout" then ns.SetMode("layout") end
       return
     end
     armed = 0

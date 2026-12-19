@@ -433,6 +433,7 @@ function ns.Reset()
   for k in pairs(ns.db) do ns.db[k] = nil end
   ns.db.seen, ns.db.news, ns.db.pos, ns.db.enabled = seen, news, pos, enabled
   if rec then ns.db.rec = true end
+  turnedOn = nil -- only ns.Set uses it; it must not carry over a reset
   Validate(ns.db)
   if ns.SetCombatTextMove then ns.SetCombatTextMove(false) end
   ns.Render()

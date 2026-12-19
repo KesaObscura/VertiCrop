@@ -582,3 +582,16 @@ test("a combat text box that failed to build is not left on screen and does not 
   ok(pcall(ns.ToggleTextMover, true), "a later click does not throw")
   ok(pcall(VertiCrop_ToggleRec), "recording key works")
 end)
+
+test("the Reset button shown from Off gives the low-resolution warning on the click, not on a later one", function()
+  local ns = M.load({ phys = { 1366, 768 }, off = true, db = { seen = true, news = "1.5" } })
+  ns.ToggleOptions(true)
+  local reset
+  for _, b in ipairs(controls("Button")) do if b.text == ns.L.btnReset then reset = b end end
+  M.printed = {}
+  reset.scripts.OnClick(reset); reset.scripts.OnClick(reset)
+  eq(ns.Mode(), "layout")
+  eq(#M.printed, 1, "warning on the Reset click")
+  ns.Set("grid", true)
+  eq(#M.printed, 1, "no second warning on a later change")
+end)
