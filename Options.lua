@@ -442,6 +442,8 @@ local function Build()
       Disarm(self)
       -- a change in the window shows the layout view (/vcrop reset in chat keeps the mode); through
       -- SetMode, so the overlay shown from Off gets the low-resolution warning like any other path
+      -- a running self-test ends first: the mode is the player's, not that of a test step
+      if ns.SelfTestRunning and ns.SelfTestRunning() then ns.SelfTest(true) end
       local mode = ns.Mode()
       ns.Reset()
       if mode ~= "layout" then ns.SetMode("layout") end
