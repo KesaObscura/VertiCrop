@@ -14,7 +14,7 @@
   - it checks the settings window in every step's format and platform again;
   - it also checks the chat line after a size change, the tooltip of the combat text box and the addon menu at the minimap
 - Texts:
-  - the editor line says what the scale is relative to (the original size) and that filling a project of the posted size gives the same picture; the scale is rounded up and covers what the rounded percentages cut away (×1.34 on 1440p, ×1.79 on 2560×1080), so the black edges of up to 5 px on some ultrawide and 16:10 screens are gone;
+  - the editor line says what the scale is relative to (the original size) and that filling a project of the posted size gives the same picture; the scale is rounded up and covers what the rounded percentages cut away (in 9:16 ×1.34 on 1440p, ×1.79 on 2560×1080), so 9:16 clips no longer get black edges of up to 5 px on some ultrawide and 16:10 screens;
   - the format tooltip no longer promises the full screen height: 16:9 on a 16:10 screen uses the full width;
   - German, Spanish, French, Russian and Portuguese show decimal commas in the crop values (the copy line keeps points for other programs; Mexican clients keep the point); one percent style per language;
   - Options > AddOns lists one command per line and your bound keys;

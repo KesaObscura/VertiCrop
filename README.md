@@ -109,8 +109,10 @@ and the apps change their layout from time to time. Check your video in the app 
   and set both the base and the output resolution to 1080×1920, or add a second, vertical canvas
   with a plugin such as Aitum Vertical. Add your game capture, right-click it in that canvas →
   *Transform → Edit Transform* and enter the values from `/vcrop px` in *Crop*, then *Transform →
-  Stretch to screen*. OBS then records a ready vertical file. With a second canvas do not use
-  Ctrl+E: the key always edits the main canvas. Do not use a *Crop/Pad* filter for this: a filter belongs to the source and crops it on every canvas,
+  Stretch to screen*. OBS then records a ready vertical file. With a second canvas
+  start the recording in the plugin's own panel (*Start Recording* in OBS records the main canvas)
+  and do not use Ctrl+E: the key always edits the main canvas. If *Edit Transform* does not open
+  there, add any source to the scene of the main canvas first. Do not use a *Crop/Pad* filter for this: a filter belongs to the source and crops it on every canvas,
   your 16:9 stream too.
 - **Templates for your editor:** transparent 1080×1920 PNGs with the same dead zones and safe
   box, one per platform, in [`docs/templates`](docs/templates) (also attached to the releases).
