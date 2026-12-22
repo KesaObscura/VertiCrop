@@ -159,33 +159,42 @@ do
 
   -- one entry per error message with the steps it came from: a broken shared function (Render,
   -- the window) gives one line, not one per step
-  local function Note(msg, where, stack)
-    if not run then return end
-    local step = run.steps[run.i]
-    local name = where or (step and step.name) or "start"
+  local function Add(r, name, msg, stack)
     msg = tostring(msg)
-    -- an error that carries its stack (the window refresh): the first line for the chat
+    -- an error that carries its stack (the window refresh): the first line for the chat, the
+    -- stack for BugSack; the embedded stack is the failing line's: it wins
     local first, rest = msg:match("^([^\n]*)\n(.+)$")
-    if first then msg, stack = first, rest end -- the embedded stack is the failing line's: it wins
-    local e = run.seen[msg]
+    if first then msg, stack = first, rest end
+    local e = r.seen[msg]
     if not e then
       e = { msg = msg, steps = {}, named = {} }
-      run.seen[msg] = e
-      run.errors[#run.errors + 1] = e
+      r.seen[msg] = e
+      r.errors[#r.errors + 1] = e
     end
-    if stack and not run.stack then run.stack = msg .. "\n" .. stack end
+    if stack and not r.stack then r.stack = msg .. "\n" .. stack end
     if not e.named[name] then
       e.named[name] = true
       e.steps[#e.steps + 1] = name
     end
   end
 
-  -- the message of a failed step with its stack (debugstack is missing on no client we know, but
-  -- the test must not depend on it)
-  local lastStack
-  local function Stack(e)
-    lastStack = debugstack and debugstack(2) or nil
-    return e
+  -- an error of the running step
+  local function Note(msg, where, stack)
+    if not run then return end
+    local step = run.steps[run.i]
+    Add(run, where or (step and step.name) or "start", msg, stack)
+  end
+
+  -- pcall that also gives the failing line's stack: ok, message, stack (debugstack is missing on
+  -- no client we know, but the test must not depend on it)
+  local function Guard(f, ...)
+    local a, b = ... -- Lua 5.1's xpcall passes no arguments
+    local stack
+    local ok, err = xpcall(function() return f(a, b) end, function(e)
+      stack = debugstack and debugstack(2) or nil
+      return e
+    end)
+    return ok, err, stack
   end
 
   local MAX_LINES = 10 -- a flooded chat hides the header; the rest is counted
@@ -226,22 +235,11 @@ do
     timer:Hide()
     -- the player's own state comes back; an error here goes into the list too ("end"), the summary
     -- must not say "no errors" over a half-restored screen
-    local function AddEnd(err)
-      local msg = tostring(err)
-      local first, rest = msg:match("^([^\n]*)\n(.+)$") -- the chat gets the message, BugSack the stack
-      if first then msg = first; r.stack = r.stack or (first .. "\n" .. rest) end
-      local e = r.seen[msg]
-      if not e then
-        e = { msg = msg, steps = {}, named = {} }
-        r.seen[msg] = e
-        r.errors[#r.errors + 1] = e
-      end
-      if not e.named["end"] then e.named["end"] = true; e.steps[#e.steps + 1] = "end" end
-    end
+    local function AddEnd(err, stack) Add(r, "end", err, stack) end
     r.endErrors = AddEnd -- for our handler: errors in scripts the restore runs (OnShow)
     local function Try(f, ...)
-      local ok, err = pcall(f, ...)
-      if not ok then AddEnd(err) end
+      local ok, err, stack = Guard(f, ...)
+      if not ok then AddEnd(err, stack) end
     end
     Try(Tidy)
     -- a failed restore keeps the backup: the next login or /reload tries again
@@ -259,7 +257,7 @@ do
     if r.oldHandler and seterrorhandler and geterrorhandler and geterrorhandler() == r.handler then
       seterrorhandler(r.oldHandler)
     end
-    -- the first failed step with its stack goes to BugSack (the chat lines carry no stack)
+    -- the first error with its stack goes to BugSack (the chat lines carry no stack)
     if r.stack and r.oldHandler then pcall(r.oldHandler, r.stack) end
     if r.blockEvents then timer:UnregisterAllEvents() end
     local done, total = r.i - 1, #r.steps
@@ -270,12 +268,13 @@ do
     if stopped then
       ns.Say(L.stStopped:format(done, total, secs, where))
     else
-      ns.Say(L.stDone:format(done, total, secs, where) .. (#errors == 0 and (ns.SEP .. L.stNoErrors) or ""))
+      ns.Say(L.stDone:format(done, total, secs, where) .. (#errors == 0 and not r.blind and (ns.SEP .. L.stNoErrors) or ""))
     end
     if #errors > 0 then
       ns.Say(L.stErrors)
       for _, line in ipairs(ErrorLines(errors)) do print(line) end
     end
+    if r.blind then ns.Say(L.stBlind) end
   end
 
   local function Next()
@@ -292,21 +291,21 @@ do
     -- back to the player's settings, the window closed, then this step's values on top; no chat
     -- lines from the steps (recording mode on/off, combat text off)
     ns.quiet = true
-    local ok, err = pcall(Tidy)
-    if not ok then Note(err) end
+    local ok, err, stack = Guard(Tidy)
+    if not ok then Note(err, nil, stack) end
     Restore(db, db.selftestBackup)
     if ns.OptionsShown and ns.OptionsShown() then pcall(ns.ToggleOptions, false) end
     ns.inStep = true -- what a step does is not the player's action (see ns.PlayerAction)
-    -- xpcall: the first error keeps its stack, handed to BugSack at the end
-    ok, err = xpcall(function() return step.fn(db) end, Stack)
+    -- the first error keeps its stack, handed to BugSack at the end
+    ok, err, stack = Guard(step.fn, db)
     ns.inStep = false
-    if not ok then Note(err, nil, lastStack) end
+    if not ok then Note(err, nil, stack) end
     ns.Validate(db)
-    ok, err = pcall(Draw)
-    if not ok then Note(err) end
+    ok, err, stack = Guard(Draw)
+    if not ok then Note(err, nil, stack) end
     if ns.RefreshOptions then
-      ok, err = pcall(ns.RefreshOptions, true)
-      if not ok then Note(err) end
+      ok, err, stack = Guard(ns.RefreshOptions, true)
+      if not ok then Note(err, nil, stack) end
     end
     ns.quiet = false
     run.wait = 0
@@ -359,10 +358,13 @@ do
         -- the erroring code is still on the stack here (that is how BugSack gets it)
         if mine and run then return Note(e, nil, debugstack and debugstack(2) or nil) end
         -- while Finish restores the player's state (run is already nil)
-        if mine and this.endErrors and not this.closing then return this.endErrors(e) end
+        if mine and this.endErrors and not this.closing then return this.endErrors(e, debugstack and debugstack(2) or nil) end
         if old then return old(e, ...) end
       end
       seterrorhandler(run.handler)
+      -- BugGrabber (BugSack) replaces seterrorhandler with an empty function: then errors in
+      -- frame scripts reach only that addon, and the summary must not say "no errors"
+      run.blind = geterrorhandler() ~= run.handler
     end
     -- an action the game blocked comes as an event, not as a Lua error
     for _, ev in ipairs({ "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do
@@ -371,8 +373,8 @@ do
     -- the window built (hidden) before step 1: every step refreshes it in its own state, also on
     -- the first test after login
     if ns.BuildOptions then
-      local ok, err = pcall(ns.BuildOptions)
-      if not ok then Note(err, "build") end
+      local ok, err, stack = Guard(ns.BuildOptions)
+      if not ok then Note(err, "build", stack) end
     end
     ns.Say(L.stStart:format(#run.steps, math.ceil(#run.steps * STEP)))
     Next()

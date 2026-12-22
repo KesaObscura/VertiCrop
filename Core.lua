@@ -223,7 +223,9 @@ end
 ns.Pct = Pct
 -- shown numbers take the decimal comma where the language writes one (tipBox already says
 -- "19,5:9" there); the copy line keeps points (plain = true): it is pasted into other programs
-local COMMA = { deDE = true, esES = true, frFR = true, ruRU = true, ptBR = true }
+-- (Mexico uses the Spanish texts, but writes a point)
+local COMMA = { deDE = true, esES = not (GetLocale and GetLocale() == "esMX"), frFR = true, ruRU = true,
+  ptBR = true }
 local function Shown(text, plain)
   if plain or not COMMA[ns.lang] or not text then return text end
   return (text:gsub("(%d)%.(%d)", "%1,%2"))
@@ -233,12 +235,20 @@ function ns.CropEditorText(plain)
   local w, h, left, right, top, bottom = ns.CropPixels(ns.db, physW, physH)
   if not w then return nil end
   local parts = {}
-  if left + right > 0 then parts[#parts + 1] = L.cropPctLR:format(Pct(left, physW), Pct(right, physW)) end
-  if top + bottom > 0 then parts[#parts + 1] = L.cropPctTB:format(Pct(top, physH), Pct(bottom, physH)) end
+  local pl, pr, pt, pb = Pct(left, physW), Pct(right, physW), Pct(top, physH), Pct(bottom, physH)
+  if left + right > 0 then parts[#parts + 1] = L.cropPctLR:format(pl, pr) end
+  if top + bottom > 0 then parts[#parts + 1] = L.cropPctTB:format(pt, pb) end
   if #parts == 0 then parts[1] = L.cropPctLR:format(0, 0) end
   local stretch, ow, oh = ns.CropStretch(ns.db, physW, physH)
   -- rounded up to 0.01, like the percentages: ×1.33 on 1440p would leave black edges (1915 px)
   local scale = math.ceil(stretch * 100 - 1e-6) / 100
+  -- the rounded percentages keep a little less than the pixel crop: on some sizes (2560x1080,
+  -- 2560x1600) that alone left a black edge of up to 5 px. More than 2.5 px in all: scale up to
+  -- cover it; never for an exact 1.00, which would resample a pixel-exact crop
+  local keptW, keptH = physW * (1 - (pl + pr) / 100), physH * (1 - (pt + pb) / 100)
+  if scale ~= 1 and max(ow - keptW * scale, oh - keptH * scale) > 2.5 then
+    scale = math.ceil(max(ow / keptW, oh / keptH) * 100 - 1e-6) / 100
+  end
   local text = Shown(L.cropEditor:format(table.concat(parts, "; "), scale, ow, oh), plain)
   if stretch >= SOFT then return text, Shown(L.cropSoft:format(stretch), plain) end
   return text
@@ -498,8 +508,11 @@ function ns.PlayerAction(keepWindow)
 end
 
 function VertiCrop_Toggle()
+  -- what the player sees decides on or off: ending a self-test first puts back the state of
+  -- before the test (see VertiCrop_OpenOptions)
+  local want = not ns.db.enabled
   ns.PlayerAction()
-  ns.Set("enabled", not ns.db.enabled)
+  ns.Set("enabled", want)
   -- with recording mode still set the overlay comes back as the clean recording frame: say how
   -- to end it, as the recording key and the window do
   if ns.Mode() == "rec" then ns.SayRecHow() else Say(ns.db.enabled and L.msgOn or L.msgOff) end
@@ -549,7 +562,8 @@ function VertiCrop_OnCompartmentEnter(_, button)
   GameTooltip:SetText(ns.NAME .. " |cff8a93a6" .. ns.VERSION .. "|r")
   local text, r, g, b = State(ns.db and ns.db.enabled)
   GameTooltip:AddDoubleLine(L.optEnabled, text, 1, 1, 1, r, g, b)
-  text, r, g, b = State(ns.db and ns.db.rec)
+  -- the mode the player sees: a hidden overlay is "off" even with rec still set, as in the window
+  text, r, g, b = State(ns.db and ns.Mode() == "rec")
   GameTooltip:AddDoubleLine(L.optRec, text, 1, 1, 1, r, g, b)
   GameTooltip:AddDoubleLine(L.clickLeft, L.doOptions, 0.4, 0.8, 1, 1, 1, 1)
   GameTooltip:AddDoubleLine(L.clickRight, L.doToggle, 0.4, 0.8, 1, 1, 1, 1)

@@ -75,7 +75,11 @@ test("plain Lua 5.1, no globals leak besides the documented ones", function()
   M.fire("DISPLAY_SIZE_CHANGED"); ns.sizeWatch.scripts.OnUpdate(ns.sizeWatch, 2)
   ns.SelfTest()
   local t = ns.selfTestTimer
-  while t:IsShown() do t.scripts.OnUpdate(t, 0.5) end
+  for i = 1, 500 do
+    if not t:IsShown() then break end
+    t.scripts.OnUpdate(t, 0.5)
+  end
+  ok(not t:IsShown(), "the self-test ends")
   setmetatable(_G, T.GLOBALS_MT) -- the runner's recorder of addon writes again
   for k in pairs(_G) do written[k] = written[k] or not before[k] end
   for k in pairs(written) do
@@ -148,7 +152,10 @@ test("zip contents: .pkgmeta and the CLAUDE.md zip command leave out the same fi
   local ships = { ["Bindings.xml"] = true, ["CHANGELOG.md"] = true, ["Core.lua"] = true, LICENSE = true,
     ["Locale.lua"] = true, ["Options.lua"] = true, ["README.md"] = true, ["SelfTest.lua"] = true,
     ["TextMover.lua"] = true, ["VertiCrop.toc"] = true, ["icon.tga"] = true }
-  local p = io.popen("cd " .. M.ROOT .. " && git ls-files 2>/dev/null")
+  -- git -C: with an empty root (lua5.1 tests/run.lua) a bare "cd" went to the home folder and
+  -- the check saw no file at all
+  local root = M.ROOT == "" and "." or M.ROOT
+  local p = io.popen('git -C "' .. root .. '" ls-files 2>/dev/null')
   if not p then return end
   local seen = 0
   for path in p:read("*a"):gmatch("[^\n]+") do
@@ -157,6 +164,9 @@ test("zip contents: .pkgmeta and the CLAUDE.md zip command leave out the same fi
     ok(cl[top] or ships[top], path .. " would go into the player's zip: add it to both lists or to this test")
   end
   p:close()
+  local git = io.open(root .. "/.git/HEAD") or io.open(root .. "/.git")
+  if git then git:close() end
+  ok(seen > 0 or not (git or os.getenv("CI")), "git lists the files of the repository")
   if seen > 0 then for f in pairs(ships) do ok(M.read(f), f) end end
 end)
 
@@ -174,4 +184,23 @@ test("templates: the editor templates still match the overlay geometry", functio
   end
   local sig = M.read("tests/templates.sig"):gsub("%s+$", "")
   eq(table.concat(rows, "\n"), sig, "zones or the safe box changed: rerun tools/templates.py, then update tests/templates.sig")
+end)
+
+-- one-line mistakes here lose every player's settings, the command or a key, and break no other test
+test("TOC, slash commands and key bindings name what the code has", function()
+  local before = { SLASH_VERTICROP1, SLASH_VERTICROP2 }
+  SLASH_VERTICROP1, SLASH_VERTICROP2 = nil, nil
+  M.load()
+  eq(SLASH_VERTICROP1, "/vcrop")
+  eq(SLASH_VERTICROP2, "/verticrop")
+  eq(tocField("SavedVariables"), "VertiCropDB")
+  eq(tocField("AddonCompartmentFunc"), "VertiCrop_OnCompartmentClick")
+  eq(tocField("AddonCompartmentFuncOnEnter"), "VertiCrop_OnCompartmentEnter")
+  eq(tocField("AddonCompartmentFuncOnLeave"), "VertiCrop_OnCompartmentLeave")
+  local xml = M.read("Bindings.xml")
+  for name, fn in pairs({ VERTICROP_TOGGLE = "VertiCrop_Toggle", VERTICROP_REC = "VertiCrop_ToggleRec",
+    VERTICROP_OPTIONS = "VertiCrop_OpenOptions" }) do
+    eq(xml:match('name="' .. name .. '"[^>]*>([^<]*)<'), fn .. "()", name)
+  end
+  SLASH_VERTICROP1, SLASH_VERTICROP2 = SLASH_VERTICROP1 or before[1], SLASH_VERTICROP2 or before[2]
 end)

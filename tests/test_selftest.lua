@@ -5,6 +5,7 @@ local function drive(ns, n)
   local t = ns.selfTestTimer
   local i = 0
   while t:IsShown() and (not n or i < n) do
+    if i > 500 then error("the self-test never ended") end
     t.scripts.OnUpdate(t, 0.5)
     i = i + 1
   end
@@ -572,5 +573,84 @@ test("an error with its own stack that reaches our handler keeps that stack, not
   for _, e in ipairs(got) do if e:find("<failing line stack>", 1, true) then found = true end end
   ok(found, table.concat(got, " | "))
   ok(not printed("<failing line stack>"), "not in chat")
+  _G.geterrorhandler, _G.seterrorhandler = nil, nil
+end)
+
+test("overlay key and right click in the addon menu during a self-test do what the player sees", function()
+  for _, on in ipairs({ false, true }) do
+    for name, press in pairs({ key = function() VertiCrop_Toggle() end,
+      menu = function() VertiCrop_OnCompartmentClick(nil, "RightButton") end }) do
+      local ns = M.load({ off = not on, compartment = true })
+      ns.db.enabled = on
+      ns.SelfTest()
+      drive(ns, 2)
+      eq(ns.db.enabled, true, "the step shows the overlay")
+      press()
+      eq(ns.SelfTestRunning(), false, name)
+      eq(ns.db.enabled, false, name .. ": the overlay the player saw is hidden, before the test " .. tostring(on))
+    end
+  end
+end)
+
+test("the button on the AddOns page ends a self-test and the window stays", function()
+  local ns = M.load({ settings = true })
+  ns.SelfTest()
+  drive(ns, 2)
+  for _, o in ipairs(M.all) do
+    if o.kind == "Button" and o.text == ns.L.btnOpen then M.click(o) end
+  end
+  eq(ns.SelfTestRunning(), false)
+  ok(ns.OptionsShown(), "open")
+end)
+
+test("an error addon that keeps its own handler (BugGrabber): never 'no errors', a hint instead", function()
+  local ns = M.load()
+  local grab = function() end
+  _G.geterrorhandler = function() return grab end
+  _G.seterrorhandler = function() end -- as BugGrabber leaves it
+  ns.SelfTest()
+  drive(ns)
+  ok(not printed(ns.L.stNoErrors), "no all-clear")
+  ok(printed(ns.L.stBlind), "says where to look")
+  local handler
+  ns = M.load()
+  _G.geterrorhandler = function() return handler or grab end
+  _G.seterrorhandler = function(h) handler = h end
+  ns.SelfTest()
+  drive(ns)
+  ok(printed(ns.L.stNoErrors) and not printed(ns.L.stBlind), "our handler in place: the usual line")
+  _G.geterrorhandler, _G.seterrorhandler = nil, nil
+end)
+
+test("errors while drawing a step and at the end of the test reach BugSack with the failing line", function()
+  local function broken() error("draw broke") end
+  local where = "test_selftest.lua:" .. debug.getinfo(broken, "S").linedefined .. ": in function"
+  for _, case in ipairs({ "step", "end" }) do
+    local handler
+    local got = {}
+    local ns = M.load()
+    _G.geterrorhandler = function() return handler or function(e) got[#got + 1] = e end end
+    _G.seterrorhandler = function(h) handler = h end
+    _G.debugstack = function(level) return "<stack>\n" .. debug.traceback("", (level or 1) + 1) end
+    local real = ns.Layout
+    ns.SelfTest()
+    if case == "end" then
+      drive(ns, 3)
+      ns.Layout = broken
+      ns.SelfTest(true)
+    else
+      ns.Layout = function(w, h, d, ...)
+        if d.platform == "tiktok" then broken() end
+        return real(w, h, d, ...)
+      end
+      drive(ns)
+    end
+    ns.Layout = real
+    _G.debugstack = nil
+    ok(printed("draw broke"), case .. ": in chat")
+    for _, l in ipairs(M.printed) do ok(not l:find("<stack>", 1, true), case .. ": no stack in chat") end
+    eq(#got, 1, case .. ": one error passed on")
+    ok(got[1]:find("draw broke", 1, true) and got[1]:find(where, 1, true), case .. ": " .. got[1])
+  end
   _G.geterrorhandler, _G.seterrorhandler = nil, nil
 end)

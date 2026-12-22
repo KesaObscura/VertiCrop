@@ -9,16 +9,20 @@
   - the platform steps now draw the zones even when you have them off;
   - one broken thing gives one line (with the number of steps), not dozens;
   - an error while your settings come back, and an action the game blocked, are reported now; the first error also goes to BugSack with its details;
+  - with BugSack installed it no longer says "No errors": errors in windows and tooltips go to BugSack only, so it tells you to look there;
+  - the overlay key during the test does what you see: it hides the overlay the test shows; the button in Options > AddOns ends the test too;
   - it checks the settings window in every step's format and platform again;
   - it also checks the chat line after a size change, the tooltip of the combat text box and the addon menu at the minimap
 - Texts:
-  - the editor line says what the scale is relative to (the original size) and that filling a project of the posted size gives the same picture; the scale is rounded up (×1.34 on 1440p, no thin black edges);
+  - the editor line says what the scale is relative to (the original size) and that filling a project of the posted size gives the same picture; the scale is rounded up and covers what the rounded percentages cut away (×1.34 on 1440p, ×1.79 on 2560×1080), so the black edges of up to 5 px on some ultrawide and 16:10 screens are gone;
   - the format tooltip no longer promises the full screen height: 16:9 on a 16:10 screen uses the full width;
-  - German, Spanish, French, Russian and Portuguese show decimal commas in the crop values (the copy line keeps points for other programs); one percent style per language;
+  - German, Spanish, French, Russian and Portuguese show decimal commas in the crop values (the copy line keeps points for other programs; Mexican clients keep the point); one percent style per language;
   - Options > AddOns lists one command per line and your bound keys;
   - the overlay key bringing back recording mode says how to end it, with your key;
   - smaller fixes in Russian (step counts), German, Portuguese, Korean and Spanish
 - The settings window that failed to build on some client shows its error again at the next click instead of doing nothing
+- The addon menu at the minimap no longer says "Recording mode: on" while the overlay is hidden
+- README and CurseForge page: which recording size to set in OBS, the vertical canvas steps corrected (output size, Ctrl+E, plugin), the keys start unbound
 - Bug report form on GitHub: a field for the `/vcrop selftest` lines
 - Less work in the background: a size or UI scale change (or dragging the game window border) redraws the overlay once, the hidden settings window is no longer refreshed, the darkening slider redraws only when the value changes
 

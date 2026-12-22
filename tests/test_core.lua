@@ -767,3 +767,55 @@ test("the combat text shift holds a whole day: no hourly restart from the game's
   local a = CombatText.animGroup.anims[1]
   ok(a.endDelay >= 86400, tostring(a.endDelay))
 end)
+
+test("editor values: no visible black edge from the rounded percentages, at any usual size", function()
+  local ns = M.load()
+  local sizes = { { 1366, 768 }, { 1600, 900 }, { 1680, 1050 }, { 1920, 1080 }, { 1920, 1200 }, { 2560, 1080 },
+    { 2560, 1440 }, { 2560, 1600 }, { 3440, 1440 }, { 3840, 1080 }, { 3840, 1600 }, { 3840, 2160 }, { 5120, 1440 } }
+  for _, s in ipairs(sizes) do
+    _G.GetPhysicalScreenSize = function() return s[1], s[2] end
+    for _, a in ipairs({ "9x16", "4x5", "1x1", "16x9" }) do
+      ns.db.aspect = a
+      local name = s[1] .. "x" .. s[2] .. " " .. a
+      local text = ns.CropEditorText(true)
+      local scale = tonumber(text:match("×([%d%.]+)"))
+      local w, h, left, right, top, bottom = ns.CropPixels(ns.db, s[1], s[2])
+      local stretch, ow, oh = ns.CropStretch(ns.db, s[1], s[2])
+      local kw = s[1] * (1 - (ns.Pct(left, s[1]) + ns.Pct(right, s[1])) / 100)
+      local kh = s[2] * (1 - (ns.Pct(top, s[2]) + ns.Pct(bottom, s[2])) / 100)
+      local limit = scale == 1 and 5 or 2.5 -- an exact 1.00 is never changed (it would resample)
+      ok(math.max(ow - kw * scale, oh - kh * scale) <= limit + 1e-6, name .. " black edge")
+      ok(scale - stretch < 0.021, name .. " scaled up too far: " .. scale)
+      if stretch == 1 then eq(scale, 1, name .. " pixel-exact stays") end
+      ok(w and h, name)
+    end
+  end
+  ns.db.aspect = "9x16"
+  _G.GetPhysicalScreenSize = function() return 2560, 1080 end
+  ok(ns.CropEditorText():find("1.79", 1, true), "2560x1080 (left a black edge with 1.78)")
+end)
+
+test("Mexican clients: Spanish texts with a decimal point; Spain keeps the comma", function()
+  local ns = M.load({ locale = "esMX", phys = { 1920, 1080 } })
+  local text = ns.CropEditorText()
+  ok(text:find("34.2", 1, true) and text:find("1.78", 1, true), text)
+  ns = M.load({ locale = "esES", phys = { 1920, 1080 } })
+  ok(ns.CropEditorText():find("34,2", 1, true), "esES")
+end)
+
+test("addon menu tooltip: a hidden overlay is not 'recording mode: on'", function()
+  local ns = M.load({ compartment = true })
+  local function rec()
+    VertiCrop_OnCompartmentEnter()
+    for _, l in ipairs(GameTooltip.lines) do
+      local a, b = l, nil
+      if type(l) == "table" then a, b = l[1], l[2] end
+      if tostring(a):find(ns.L.optRec, 1, true) then return tostring(b or a) end
+    end
+  end
+  VertiCrop_ToggleRec()
+  ok(rec():find(ns.L.stateOn, 1, true), "on in recording mode")
+  VertiCrop_Toggle() -- hides the overlay, rec stays set
+  eq(ns.Mode(), "off")
+  ok(rec():find(ns.L.stateOff, 1, true), "off when nothing is shown: " .. rec())
+end)

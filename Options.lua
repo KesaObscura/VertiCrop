@@ -580,7 +580,10 @@ function ns.InitOptions()
   panel:SetScript("OnShow", function() h:SetText(ns.PanelText()) end)
   -- Blizzard's panel stays open: closing it from addon code runs its settings callbacks tainted
   -- (on WoW Forever that can break the game's combat text); our window is drawn above it
-  b:SetScript("OnClick", function() ns.ToggleOptions(true) end)
+  b:SetScript("OnClick", function()
+    ns.PlayerAction(true) -- a self-test step would close the window again
+    ns.ToggleOptions(true)
+  end)
 
   if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
     Settings.RegisterAddOnCategory(Settings.RegisterCanvasLayoutCategory(panel, "VertiCrop"))
