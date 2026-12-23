@@ -29,6 +29,9 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
   owner a test zip** built from the committed state:
   `git archive --format=zip --prefix=VertiCrop/ -o VertiCrop-<version>.zip HEAD -- . ':!tests' ':!tools' ':!docs' ':!.gitignore' ':!.pkgmeta' ':!CURSEFORGE.md' ':!CLAUDE.md' ':!.github'`
   (same contents as `.pkgmeta` packages).
+- **Changelog short (owner, from 1.6.9 on):** at most 6 bullets a version, one line each (about 120
+  characters), no sub-bullets, only what a player notices, the most important first. Tests, code
+  and small wording fixes: one closing line at most, or nothing. The details go into the PR text.
 - Work on the session branch; `main` changes only through a PR the owner merges (squash).
 - Notes (confirmed interface numbers, safe zone sources, release format, plans) are kept outside
   this repository, in the owner's private repository (folder `VertiCrop/`: `VC-NOTES.md`,
