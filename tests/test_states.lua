@@ -167,6 +167,8 @@ test("Mac with a notch: the frame is as high as the window, other mismatches cha
   UIParent.h = full
   eq(ns.FullHeight(full, 1964), full); eq(ns.FullHeight(500, 1964), 500, "far off: UIParent's own height")
   eq(ns.FullHeight(full * 0.96, nil), full * 0.96, "no pixel size: UIParent's own height")
+  UIParent.y0 = 30
+  eq(ns.FullHeight(full * 0.96, 1964), full * 0.96, "raised from below by an addon: not a notch")
 end)
 
 test("the window hidden in the middle of a drag stops moving and keeps its place", function()
@@ -177,6 +179,7 @@ test("the window hidden in the middle of a drag stops moving and keeps its place
   win.scripts.OnDragStart(win, "LeftButton")
   win:ClearAllPoints(); win:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 50, -60)
   VertiCrop_ToggleRec()
+  eq(win.moveArg, nil, "the mouse button is not StartMoving's argument")
   eq(stops, 1); eq(win.userPlaced, false); eq(ns.db.pos[3], 50)
   ns.ToggleOptions(true); ns.ToggleOptions(false)
   eq(stops, 1, "no stop without a drag")
@@ -290,4 +293,65 @@ end)
 test("settings of an older version with recording set behind a hidden overlay: a /reload clears it", function()
   local ns = M.load({ off = true, reload = true, db = db({ enabled = false, rec = true }) })
   eq(ns.Mode(), "off"); eq(ns.db.rec, false)
+end)
+
+test("combat text above a bottom viewport: the real line starts at the box, as the game computes it", function()
+  for mode, drop in pairs({ ["1"] = true, ["2"] = false }) do
+    local ns = M.load({ db = db({ ctMove = true, ctX = 0.1, ctY = 0.4 }) })
+    M.cvars.floatingCombatTextFloatMode_v2 = mode
+    WorldFrame.y0, WorldFrame.h = 150, 930
+    ns.ToggleTextMover(true)
+    local wk, ck = WorldFrame:GetEffectiveScale(), CombatText:GetEffectiveScale()
+    -- AddMessage: a line hangs 384/768 up in WorldFrame; its bottom (up) or top (down), measured
+    -- from the screen's bottom, becomes the distance from WorldFrame's bottom
+    local y0 = 150 * wk / ck
+    local edge = y0 + 0.5 * 930 - (drop and 60 or 0)
+    local top = (y0 + edge + select(2, ns.CombatTextShift())) * ck
+    near(top, VertiCropTextMover.points[1][5] * UIParent:GetEffectiveScale(), "mode " .. mode)
+  end
+end)
+
+test("a chat word during a self-test ends it first: the player's choice stays", function()
+  for word, mode in pairs({ on = "layout", off = "off", ["rec on"] = "rec", ["rec off"] = "layout" }) do
+    local ns = M.load({ db = db({}) })
+    ns.SelfTest(); tick(ns.selfTestTimer, 0.5); tick(ns.selfTestTimer, 0.5)
+    say(word)
+    eq(ns.SelfTestRunning(), false, word); eq(ns.Mode(), mode, word)
+  end
+end)
+
+test("a /reload in another window size with the overlay on says the new values", function()
+  local ns = M.load({ off = true, reload = true, phys = { 2560, 1440 }, db = db({ enabled = true, size = { 1920, 1080 } }) })
+  tick(ns.sizeWatch, 1.1)
+  eq(said(ns.L.msgSize:format(2560, 1440)), 1)
+end)
+
+test("the hint: not restarted by a setting changed later, not without room beside the frame", function()
+  local ns = M.load({ off = true, phys = { 1920, 1080 }, db = db({ alpha = 100 }) })
+  VertiCrop_ToggleRec(); tick(ns.hint, 11)
+  ns.Set("rec", true); ok(not ns.hint:IsShown())
+  ns = M.load({ off = true, phys = { 1920, 1080 }, db = db({ alpha = 100, aspect = "16x9" }) })
+  VertiCrop_ToggleRec()
+  for _, o in ipairs(M.all) do ok(not (o.kind == "FontString" and o.shown and o.text == ns.RecEnd())) end
+end)
+
+test("combat text box: a viewport change moves it, but never out of the player's hand", function()
+  local ns = M.load({ db = db({}) })
+  ns.ToggleOptions(true); ns.ToggleTextMover(true)
+  local watcher
+  for _, o in ipairs(M.all) do
+    if o.kind == "Frame" and o.parent == UIParent and o.scripts.OnShow and o.scripts.OnUpdate and not o.name then watcher = o end
+  end
+  local box = VertiCropTextMover
+  local y = box.points[1][5]
+  WorldFrame.y0 = 100; tick(watcher, 0.6)
+  local k = 1 / UIParent:GetEffectiveScale()
+  near(box.points[1][5], y + 100 * k)
+  box.GetLeft, box.GetRight, box.GetTop = function() return 100 end, function() return 300 end, function() return 400 end
+  box.scripts.OnDragStart(box)
+  local held = box.points[1][5]
+  WorldFrame.y0 = 50; tick(watcher, 0.6)
+  eq(box.points[1][5], held, "not while dragged")
+  box.scripts.OnDragStop(box)
+  near(box.points[1][5], 400, "snapped to where it was dropped")
 end)

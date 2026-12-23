@@ -145,7 +145,8 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
   own watcher frame on UIParent shows (Alt+Z, cinematics may stop animations of hidden frames);
   the watcher also compares WorldFrame, scales and the float mode twice a second while the text is
   moved (no event tells). Float mode "down" (CVar floatingCombatTextFloatMode_v2 = 2, only read)
-  starts at the line itself, without the font height.
+  starts at the line itself, without the font height. The game counts WorldFrame's bottom offset
+  twice (GetBottom from the screen, SetPoint from WorldFrame): the shift takes it off once.
 - OBS crop text shows top/bottom only when they are not 0 (`L.cropTB`, a third line).
 - With `GetPhysicalScreenSize` the frame is built from the `ns.CropPixels` numbers (pixel-exact
   with the OBS crop; the exact 9:16 width is 607.5 px on 1080p). Dead zones have a solid inner

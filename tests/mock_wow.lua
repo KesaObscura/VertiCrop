@@ -16,7 +16,7 @@ end
 function methods:SetAlpha(a) self.alpha = a end
 function methods:SetScale(s) self.ownScale = s end
 -- the game marks a frame moved by the player as user placed (saved in its layout cache)
-function methods:StartMoving() self.userPlaced = true end
+function methods:StartMoving(arg) self.userPlaced = true; self.moveArg = arg end
 function methods:SetUserPlaced(v) self.userPlaced = v end
 function methods:SetTextColor(r, g, b) self.textColor = { r, g, b } end
 for _, name in ipairs({ "SetClampedToScreen", "SetMovable", "RegisterForDrag",
@@ -193,6 +193,7 @@ function M.reset(opts)
   -- WorldFrame: the game window in its own units (scale 1)
   _G.WorldFrame = new("Frame", nil, "WorldFrame")
   WorldFrame.w, WorldFrame.h = 1920, 1080
+  UIParent.GetBottom = function() return UIParent.y0 or 0 end
   WorldFrame.GetLeft = function() return WorldFrame.x0 or 0 end -- moved by viewport addons
   WorldFrame.GetBottom = function() return WorldFrame.y0 or 0 end
   -- Blizzard_CombatText: a frame whose Lua fields an addon must never write (secret values)

@@ -73,7 +73,11 @@ function ns.CombatTextShift()
   if not ct or not WorldFrame then return 0, 0 end
   local W, H = WorldFrame:GetWidth(), WorldFrame:GetHeight()
   local k = WorldFrame:GetEffectiveScale() / ct:GetEffectiveScale()
-  return ns.db.ctX * W * k, ns.db.ctY * H * k - GAME_START_Y * H + (FloatMode() == "down" and 0 or FontDrop())
+  -- the game reads where a new line stands from the screen's bottom (GetBottom / GetTop) and uses
+  -- it as the distance from WorldFrame's bottom: above a bottom viewport it starts that much too high
+  local y0 = (WorldFrame:GetBottom() or 0) * k
+  return ns.db.ctX * W * k,
+    ns.db.ctY * H * k - GAME_START_Y * H - y0 + (FloatMode() == "down" and 0 or FontDrop())
 end
 
 -- what the shift and the box's place are made of. No event tells when only WorldFrame changes

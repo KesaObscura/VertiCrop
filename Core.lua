@@ -366,6 +366,7 @@ end
 function ns.FullHeight(H, physH)
   local scale = UIParent:GetEffectiveScale()
   if not physH or not scale or scale <= 0 then return H end
+  if (UIParent:GetBottom() or 0) >= 1 then return H end -- an addon raised it: not a notch
   local full = 768 / scale
   if full > H * 1.005 and full < H * 1.1 then return full end
   return H
