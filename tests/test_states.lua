@@ -322,6 +322,7 @@ end)
 
 test("a /reload in another window size with the overlay on says the new values", function()
   local ns = M.load({ off = true, reload = true, phys = { 2560, 1440 }, db = db({ enabled = true, size = { 1920, 1080 } }) })
+  ok(ns.sizeWatch:IsShown(), "the check is on its way")
   tick(ns.sizeWatch, 1.1)
   eq(said(ns.L.msgSize:format(2560, 1440)), 1)
 end)
