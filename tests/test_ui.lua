@@ -193,10 +193,8 @@ end)
 test("first-install line names the minimap menu only where it exists", function()
   local ns = M.load({ off = true })
   eq(M.printed[1]:find(ns.L.msgMenu, 1, true), nil, "Classic: no addon compartment")
-  _G.AddonCompartmentFrame = {}
-  ns = M.load({ off = true })
+  ns = M.load({ off = true, compartment = true })
   ok(M.printed[1]:find(ns.L.msgMenu, 1, true), "Retail / Forever")
-  _G.AddonCompartmentFrame = nil
 end)
 
 test("Move... is greyed out in recording mode, the box never opens there", function()
@@ -205,6 +203,8 @@ test("Move... is greyed out in recording mode, the box never opens there", funct
   for _, o in ipairs(controls("Button")) do if o.text == ns.L.btnCTMove then move = o end end
   ok(move and move:IsEnabled())
   VertiCrop_ToggleRec()
+  ok(not ns.OptionsShown(), "recording mode closed the window")
+  ns.ToggleOptions(true) -- opened again in recording mode
   ok(not move:IsEnabled(), "greyed out")
   move.scripts.OnEnter(move)
   ok(table.concat(GameTooltip.lines or {}, " "):find(ns.L.ctMoveRec, 1, true), "tooltip says why")
@@ -599,10 +599,12 @@ test("the Reset button shown from Off gives the low-resolution warning on the cl
 end)
 
 test("the Reset button during a self-test uses the player's mode, not the test step's", function()
-  for _, start in ipairs({ "off", "rec", "layout" }) do
+  -- (the self-test does not start in recording mode; "hidden rec": rec set, overlay hidden = Off)
+  for _, start in ipairs({ "off", "hidden rec", "layout" }) do
     local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
-    if start ~= "off" then ns.SetMode(start) end
-    eq(ns.Mode(), start, start .. ": player's mode before the test")
+    if start == "layout" then ns.SetMode("layout") end
+    if start == "hidden rec" then VertiCrop_ToggleRec(); VertiCrop_Toggle() end
+    eq(ns.Mode(), start == "layout" and "layout" or "off", start .. ": player's mode before the test")
     ns.SelfTest()
     local t = ns.selfTestTimer
     -- step the timer until a test step shows the layout, whatever the step length
@@ -614,5 +616,191 @@ test("the Reset button during a self-test uses the player's mode, not the test s
     reset.scripts.OnClick(reset); reset.scripts.OnClick(reset)
     ok(not ns.SelfTestRunning(), start .. ": test ended")
     eq(ns.Mode(), "layout", start .. ": the Reset shows the layout view")
+    ok(ns.OptionsShown(), start .. ": the window the player clicked in stays open")
   end
+end)
+
+test("a window that failed to build is built again at the next click: the error shows again, then it opens", function()
+  local ns = M.load()
+  local orig = CreateFrame
+  CreateFrame = function(kind, ...) if kind == "Slider" then error("simulated") end return orig(kind, ...) end
+  ok(not pcall(ns.ToggleOptions, true), "first click: the error")
+  ok(not pcall(ns.ToggleOptions, true), "second click: the error again, not a silent dead button")
+  CreateFrame = orig
+  ok(pcall(ns.ToggleOptions, true), "fixed: opens")
+  ok(VertiCropOptions:IsShown(), "the new window is shown")
+end)
+
+test("the AddOns page: one command a line, then the bound keys, read again on every show", function()
+  M.load({ settings = true })
+  local panel = M.categories[1].panel
+  local fs
+  for _, c in ipairs(panel.children) do
+    if c.kind == "FontString" and c.text and c.text:find("/vcrop rec", 1, true) then fs = c end
+  end
+  ok(fs, "the help text is on the page")
+  local L = M.ns.L
+  ok(not fs.text:find(";", 1, true), "no run-on line: " .. fs.text)
+  ok(fs.text:find("\n/vcrop rec", 1, true), "a command starts a line")
+  ok(fs.text:find(L.keyRow:format(L.bindRec, L.keyNone), 1, true), "no key yet")
+  ok(fs.text:find(L.tipNoKey, 1, true), "where to bind one")
+  _G.GetBindingKey = function(cmd) return cmd == "VERTICROP_REC" and "SHIFT-F9" or nil end
+  panel.scripts.OnShow(panel)
+  ok(fs.text:find(L.keyRow:format(L.bindRec, "Shift-F9"), 1, true), "the key bound later: " .. fs.text)
+  _G.GetBindingKey = function() return "SHIFT-F9" end
+  panel.scripts.OnShow(panel)
+  ok(not fs.text:find(L.tipNoKey, 1, true), "all three bound: no binding hint")
+  _G.GetBindingKey = nil
+  for _, lang in ipairs({ "frFR", "zhCN", "zhTW", "koKR" }) do
+    M.load({ settings = true, locale = lang })
+    local text = M.ns.PanelText()
+    ok(not text:find(";", 1, true) and not text:find("\239\188\155", 1, true), lang .. ": one command a line")
+  end
+end)
+
+test("the overlay key bringing back recording mode says how to end it, with the key", function()
+  local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
+  _G.GetBindingKey = function(cmd) return cmd == "VERTICROP_REC" and "SHIFT-F9" or nil end
+  VertiCrop_ToggleRec()
+  VertiCrop_Toggle() -- overlay hidden, recording mode still set
+  VertiCrop_Toggle() -- back: the clean recording frame
+  eq(ns.Mode(), "rec")
+  local last = M.printed[#M.printed]
+  ok(last:find(ns.L.msgRecKey:format("Shift-F9"), 1, true), "the key: " .. last)
+  _G.GetBindingKey = nil
+end)
+
+test("shown values take the decimal comma in de/es/fr/ru/pt; the copy line keeps points", function()
+  for lang, comma in pairs({ enUS = false, deDE = true, esES = true, frFR = true, ruRU = true, ptBR = true,
+    koKR = false, zhCN = false }) do
+    local ns = M.load({ phys = { 1366, 768 }, locale = lang })
+    local editor, soft = ns.CropEditorText()
+    local plain, softPlain = ns.CropEditorText(true)
+    ok(soft and softPlain, lang .. ": a soft line on 1366x768")
+    eq(editor:find("%d,%d") ~= nil, comma, lang .. " shown: " .. editor)
+    eq(soft:find("%d,%d") ~= nil, comma, lang .. " soft: " .. soft)
+    ok(not plain:find("%d,%d") and plain:find("%d%.%d"), lang .. " copy: points " .. plain)
+  end
+end)
+
+test("dragged windows stay out of the game's layout cache (the place is ours)", function()
+  local ns, win = open()
+  win.scripts.OnDragStart(win); win.scripts.OnDragStop(win)
+  eq(win.userPlaced, false, "settings window")
+  ns.ToggleTextMover(true)
+  local box = VertiCropTextMover
+  box.GetLeft = function() return 900 end
+  box.GetRight = function() return 1070 end
+  box.GetTop = function() return 500 end
+  box.scripts.OnDragStart(box); box.scripts.OnDragStop(box)
+  eq(box.userPlaced, false, "combat text box")
+  box.scripts.OnDragStart(box)
+  ns.ToggleTextMover(false) -- hidden while dragged (Esc, the recording key)
+  eq(box.userPlaced, false, "combat text box hidden while dragged")
+end)
+
+-- the timer of the self-test, stepped until a step shows the window (it closes it before each step)
+local function stepUntilWindow(ns)
+  local t = ns.selfTestTimer
+  for _ = 1, 400 do
+    if ns.OptionsShown() then return true end
+    t.scripts.OnUpdate(t, 0.1)
+  end
+end
+
+test("Reset during a self-test: the first click ends the test, so the second one can come", function()
+  local ns = M.load({ db = { seen = true, news = "1.5" } })
+  ns.SelfTest()
+  ok(stepUntilWindow(ns), "a step shows the window")
+  local reset
+  for _, b in ipairs(controls("Button")) do if b.text == ns.L.btnReset then reset = b end end
+  reset.scripts.OnClick(reset)
+  ok(not ns.SelfTestRunning(), "first click: the test ended")
+  ok(ns.OptionsShown(), "the window stays")
+  local t = ns.selfTestTimer
+  for _ = 1, 10 do t.scripts.OnUpdate(t, 0.1); if reset.scripts.OnUpdate then reset.scripts.OnUpdate(reset, 0.1) end end
+  ok(ns.OptionsShown(), "one second later the window is still open")
+  eq(reset.text, ns.L.btnResetSure, "still asking")
+  ns.db.grid = not ns.DEFAULTS.grid
+  reset.scripts.OnClick(reset)
+  eq(ns.db.grid, ns.DEFAULTS.grid, "second click: reset")
+end)
+
+test("the options key, the addon menu and Move... during a self-test end it first", function()
+  for _, how in ipairs({ "key", "menu", "move" }) do
+    local ns = M.load({ db = { seen = true, news = "1.5" }, compartment = true })
+    ns.SelfTest()
+    if how == "key" then VertiCrop_OpenOptions()
+    elseif how == "menu" then VertiCrop_OnCompartmentClick(nil, { buttonName = "LeftButton" })
+    else
+      ok(stepUntilWindow(ns), how .. ": a step shows the window")
+      local move
+      for _, b in ipairs(controls("Button")) do if b.text == ns.L.btnCTMove then move = b end end
+      M.click(move)
+    end
+    ok(not ns.SelfTestRunning(), how .. ": the test ended")
+    local t = ns.selfTestTimer
+    for _ = 1, 10 do t.scripts.OnUpdate(t, 0.1) end
+    ok(ns.OptionsShown(), how .. ": the window the player opened stays")
+    if how == "move" then ok(ns.TextMoverShown(), "move: the box stays") end
+  end
+end)
+
+test("during a self-test the options key and Move... do what the player sees, not the state before the test", function()
+  -- window open before the test, hidden by a step: the key opens it
+  local ns = M.load({ db = { seen = true, news = "1.5" } })
+  ns.ToggleOptions(true)
+  ns.SelfTest()
+  local t = ns.selfTestTimer
+  t.scripts.OnUpdate(t, 0.5) -- a step without the window
+  ok(not ns.OptionsShown(), "a step hid the window")
+  VertiCrop_OpenOptions()
+  ok(not ns.SelfTestRunning() and ns.OptionsShown(), "the key opened it")
+  -- window closed before the test, shown by a step: the key closes it
+  ns = M.load({ db = { seen = true, news = "1.5" } })
+  ns.SelfTest()
+  ok(stepUntilWindow(ns), "a step shows the window")
+  VertiCrop_OpenOptions()
+  ok(not ns.SelfTestRunning() and not ns.OptionsShown(), "the key closed it")
+  -- the addon menu's left click does the same
+  ns = M.load({ db = { seen = true, news = "1.5" }, compartment = true })
+  ns.ToggleOptions(true)
+  ns.SelfTest()
+  ns.selfTestTimer.scripts.OnUpdate(ns.selfTestTimer, 0.5)
+  ok(not ns.OptionsShown(), "menu: a step hid the window")
+  VertiCrop_OnCompartmentClick(nil, { buttonName = "LeftButton" })
+  ok(not ns.SelfTestRunning() and ns.OptionsShown(), "menu: the click opened it")
+  -- box open before the test, hidden by a step: Move... opens it
+  ns = M.load({ db = { seen = true, news = "1.5" } })
+  ns.ToggleOptions(true); ns.ToggleTextMover(true)
+  ns.SelfTest()
+  ok(stepUntilWindow(ns) and not ns.TextMoverShown(), "a window step without the box")
+  local move
+  for _, b in ipairs(controls("Button")) do if b.text == ns.L.btnCTMove then move = b end end
+  M.click(move)
+  ok(ns.TextMoverShown(), "Move... opened the box")
+end)
+
+test("the self-test touches the AddOns page button's tooltip, also after the window is built", function()
+  local ns = M.load({ settings = true })
+  local panel = M.categories[1].panel
+  local b
+  for _, c in ipairs(panel.children) do if c.kind == "Button" then b = c end end
+  ns.ToggleOptions(true)
+  local touched = false
+  local enter = b.scripts.OnEnter
+  b.scripts.OnEnter = function(...) touched = true; return enter(...) end
+  ns.TouchTooltips()
+  ok(touched)
+end)
+
+test("a refresh that fails does not leave the window's controls deaf", function()
+  local ns = M.load()
+  ns.ToggleOptions(true)
+  local real = ns.KeyName
+  ns.KeyName = function() error("refresh broke") end
+  ok(not pcall(ns.RefreshOptions))
+  ns.KeyName = real
+  M.click(find("CheckButton", "grid"))
+  eq(ns.db.grid, not ns.DEFAULTS.grid, "the next click still changes the setting")
 end)

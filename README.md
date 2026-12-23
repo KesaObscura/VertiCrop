@@ -13,9 +13,10 @@ unit frames and the rest of your UI for vertical video **before** you record, in
 out in the editor that the important part ended up under the like button.
 
 One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Cataclysm
-Classic, Mists of Pandaria Classic and WoW Forever**. 9 languages. Tested in game on WoW Forever,
-Classic Era, TBC Anniversary and Mists of Pandaria Classic; on Retail, tell us how it works for
-you.
+Classic, Mists of Pandaria Classic and WoW Forever**. 9 languages. Tested in game on WoW Forever;
+Classic Era, TBC Anniversary and Mists of Pandaria Classic were tested with version 1.3, one Classic
+client again with 1.6.8 (settings window and self-test). Retail, Wrath and Cataclysm Classic are not confirmed yet, tell us how it works
+for you.
 
 *Also from the author, for WoW Forever players: [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever)
 (never waste a mana potion), [Last Breath Forever](https://www.curseforge.com/wow/addons/last-breath-forever)
@@ -31,7 +32,7 @@ you.
 
 - **9:16 crop frame** in the middle of the screen, full screen height. Also **4:5** (Instagram feed),
   **1:1** and **16:9** for ultrawide screens (21:9, 32:9).
-- **Darkened outside** (0–100 %), so you see at once what stays in the video.
+- **Darkened outside** (0–100%), so you see at once what stays in the video.
 - **Dead zones** (red): the safe-zone margins of YouTube Shorts, TikTok, Instagram Reels, or **All** (the largest margin
   of every side), with names on them.
 - **Safe box** (yellow): keep what matters inside it and it stays visible even with long
@@ -59,7 +60,7 @@ you.
   at the minimap on Retail and WoW Forever (left click: settings, right click: overlay on/off). One row
   switches Off / Layout / Recording, format and platform are rows of buttons. Every option explains
   itself on hover.
-- **Key bindings** (*Options → Key Bindings*, entries starting with "VertiCrop:"): overlay on/off, recording mode on/off,
+- **Key bindings** (*Options → Key Bindings*, entries starting with "VertiCrop:"; none set at first): overlay on/off, recording mode on/off,
   settings. The settings window shows the keys you bound under the mode buttons and in the tooltips.
 - **Window size warning**: when the game window gets another size while the overlay is on, the new crop values
   come in the chat.
@@ -77,11 +78,12 @@ and the apps change their layout from time to time. Check your video in the app 
    addon (for example MoveAny or Bartender).
 3. Optional: tick *Move combat text*, click *Move...* and drag the box to where your own damage
    and heal numbers should start. Numbers over enemies are drawn by the game and cannot be moved.
-4. `/vcrop rec` (or the key binding) and record the full screen: in OBS a *Game Capture* source
+4. `/vcrop rec` (or the key you bound to it) and record the full screen: in OBS a *Game Capture* source
    (or a *Window Capture* of the game, client area only).
 5. Crop the recording with the values from `/vcrop px` (in your editor, or in OBS, see below)
    and scale it to 1080×1920. On a 1080p screen the 9:16 crop is only 608×1080 (on a 1366×768
-   laptop 432×768); a 1440p screen gives a sharper clip.
+   laptop 432×768); a 1440p screen gives a sharper clip, but only if OBS records
+   at that size too (see *Recording size* below).
 
 ## Tips: a WoW UI layout for Shorts and TikTok that reads on a phone
 
@@ -96,13 +98,21 @@ and the apps change their layout from time to time. Check your video in the app 
 ## OBS and your editor: record WoW in 9:16 (vertical canvas, Aitum Vertical)
 
 - **Crop afterwards:** record the full screen with recording mode on, then crop in your editor
-  with the values from `/vcrop px`. The crop is centred, so a 9:16 project with "fill" gives the
+  with the values from `/vcrop px`. The crop is centered, so a 9:16 project with "fill" gives the
   same picture.
-- **Vertical canvas:** set the OBS canvas (or a second vertical canvas, for example with the
-  Aitum Vertical plugin or the vertical output of newer OBS) to 1080×1920, add your game capture,
-  right-click it → *Transform → Edit Transform* (Ctrl+E) and enter the values from `/vcrop px` in
-  *Crop*, then *Transform → Stretch to screen*. OBS then records a ready vertical file. Do not
-  use a *Crop/Pad* filter for this: a filter belongs to the source and crops it on every canvas,
+- **Recording size:** set both *Base (Canvas)* and *Output (Scaled) Resolution* in *OBS → Settings →
+  Video* to the size of your game window (2560×1440 on a 1440p screen). A new OBS often starts
+  with a 1920×1080 canvas and a smaller output: then only a part of a larger game is recorded, or
+  the clip gets soft. If the game is larger than the canvas, right-click the game capture →
+  *Transform → Fit to screen*. Use a separate OBS profile if you also stream.
+- **Vertical canvas:** make a new OBS profile and scene collection (your 16:9 scenes would not fit)
+  and set both the base and the output resolution to 1080×1920, or add a second, vertical canvas
+  with a plugin such as Aitum Vertical. Add your game capture, right-click it in that canvas →
+  *Transform → Edit Transform* and enter the values from `/vcrop px` in *Crop*, then *Transform →
+  Stretch to screen*. OBS then records a ready vertical file. With a second canvas
+  start the recording in the plugin's own panel (*Start Recording* in OBS records the main canvas)
+  and do not use Ctrl+E: the key always edits the main canvas. If *Edit Transform* does not open
+  there, add any source to the scene of the main canvas first. Do not use a *Crop/Pad* filter for this: a filter belongs to the source and crops it on every canvas,
   your 16:9 stream too.
 - **Templates for your editor:** transparent 1080×1920 PNGs with the same dead zones and safe
   box, one per platform, in [`docs/templates`](docs/templates) (also attached to the releases).
@@ -112,7 +122,8 @@ and the apps change their layout from time to time. Check your video in the app 
 - In OBS (Edit Transform) enter the values as they are: they count in pixels of the game capture,
   whatever size your canvas has. Only when you crop a recorded file that is smaller than the game
   window (for example a 1440p game recorded at 1080p) in an editor, use the percentages from
-  `/vcrop px` instead.
+  `/vcrop px` instead; they stay the same, but ignore the scale factor and let the editor fill the
+  project.
 
 ## Commands
 
@@ -133,9 +144,9 @@ and the apps change their layout from time to time. Check your video in the app 
 
 - **Does the frame end up in my video?** Not inside the crop. In recording mode everything the
   addon draws sits outside the frame, and the crop cuts it away. If you also keep the full 16:9
-  recording or stream it, switch the overlay off with `/vcrop` (at 0 % darkening the thin border
+  recording or stream it, switch the overlay off with `/vcrop` (at 0% darkening the thin border
   still shows).
-- **How do I set up my WoW UI for TikTok, YouTube Shorts or Reels?** Show the overlay with `/vcrop` and pick the app with `/vcrop tiktok` (or `shorts`, `reels`, `all`). Red marks what the app covers, the yellow safe box what stays visible. Move your unit frames, cast bar and action bars into the yellow box with Edit Mode (Retail, WoW Forever) or your UI addon (Classic), then press the recording key.
+- **How do I set up my WoW UI for TikTok, YouTube Shorts or Reels?** Show the overlay with `/vcrop` and pick the app with `/vcrop tiktok` (or `shorts`, `reels`, `all`). Red marks what the app covers, the yellow safe box what stays visible. Move your unit frames, cast bar and action bars into the yellow box with Edit Mode (Retail, WoW Forever) or your UI addon (Classic), then press the key you bound to recording mode (or type `/vcrop rec`).
 - **Does it change my UI?** No. It only draws on top of the screen; it never moves, hides or
   resizes other frames (only the game's combat text, if you tick *Move combat text*), and it does
   not take mouse clicks.

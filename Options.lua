@@ -14,6 +14,7 @@ local TEXT_ON, TEXT_OFF = { 1, 1, 1 }, { 0.5, 0.5, 0.5 }
 
 -- every frame with a tooltip, for the self-test
 local tips = {}
+local tipsBase -- the tips before the first window build
 
 -- hover: an optional texture shown while the mouse is over f (shows that it can be clicked)
 local function Tip(f, title, text, hover)
@@ -52,6 +53,7 @@ end
 -- recording mode (shows it anyway) and moving the combat text are not about the overlay
 local OWN = { enabled = true, rec = true, ctMove = true }
 local function Change(key, value)
+  ns.PlayerAction(true)
   -- the layout view, not recording mode: /vcrop or the overlay key may have hidden the overlay in
   -- recording mode (rec stays on), and recording mode with the window open would end in the clip
   -- also when the window was opened in recording mode: there the change would not show at all
@@ -126,6 +128,7 @@ end
 
 -- ns.Mode (Core.lua): off, layout or rec
 function ns.SetMode(mode)
+  ns.PlayerAction(true)
   if mode == "rec" then
     Change("rec", true)
     return
@@ -141,8 +144,22 @@ function ns.SetMode(mode)
   ns.Set("enabled", mode == "layout")
 end
 
-function ns.RefreshOptions()
-  if not built or not ns.db then return end
+-- force: the self-test refreshes the hidden window in every step's state (errors that show only
+-- with one format or platform); everyone else leaves a hidden window to OnShow
+local Refresh
+function ns.RefreshOptions(force)
+  if not built or not ns.db or not (force or win:IsShown()) then return end
+  -- an error must not leave the controls deaf (they ignore input while refreshing); it goes on
+  -- with the stack of the line that failed (the re-raise would start the stack here)
+  local stack
+  local ok, err = xpcall(Refresh, function(e)
+    stack = debugstack and debugstack(2) or nil
+    return e
+  end)
+  refreshing = false
+  if not ok then error(stack and (tostring(err) .. "\n" .. stack) or err, 0) end
+end
+function Refresh()
   local d = ns.db
   refreshing = true
   local is916 = d.aspect == "9x16"
@@ -210,6 +227,11 @@ local function Section(parent, text, y)
 end
 
 local function Build()
+  -- a build that failed before left its widgets in these lists: start them again (tips keeps what
+  -- came before the first build: the AddOns page button)
+  checks, radios = {}, {}
+  tipsBase = tipsBase or #tips
+  for i = #tips, tipsBase + 1, -1 do tips[i] = nil end
   win = CreateFrame("Frame", "VertiCropOptions", UIParent)
   win:Hide() -- a build that fails halfway leaves nothing on screen
   win:SetSize(330, 584)
@@ -234,6 +256,8 @@ local function Build()
   win:SetScript("OnDragStart", win.StartMoving)
   win:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()
+    -- the place is ns.db.pos, not the client's layout cache
+    if self.SetUserPlaced then self:SetUserPlaced(false) end
     local point, _, relPoint, x, y = self:GetPoint()
     if point and ns.db then ns.db.pos = { point, relPoint, x, y } end
   end)
@@ -338,7 +362,9 @@ local function Build()
   end)
   slider:SetScript("OnValueChanged", function(_, value)
     if refreshing then return end
-    Change("alpha", floor(value / 5 + 0.5) * 5)
+    local v = floor(value / 5 + 0.5) * 5
+    if ns.db and v == ns.db.alpha then return end -- a drag inside one 5 % step changes nothing
+    Change("alpha", v)
   end)
   Tip(slider, function() return L.optAlpha:format(ns.db.alpha) end, L.tipAlpha)
 
@@ -389,7 +415,7 @@ local function Build()
   copy.box = edit
   Tip(copy, L.copyHint)
   local function CopyText()
-    local editor = ns.CropEditorText()
+    local editor = ns.CropEditorText(true) -- decimal points: the values go into other programs
     return (ns.CropText():gsub("\n", " | ")) .. (editor and (" | " .. editor) or "")
   end
   function ns.RefreshCopy()
@@ -398,6 +424,7 @@ local function Build()
       edit:HighlightText()
     end
   end
+  function ns.HideCopy() copy:Hide() end
   function ns.ShowCopy(noFocus)
     copy:Show()
     edit:SetText(CopyText())
@@ -420,7 +447,12 @@ local function Build()
   moveButton = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
   moveButton:SetSize(130, 22)
   moveButton:SetPoint("TOPLEFT", 40, y - 44)
-  moveButton:SetScript("OnClick", function() ns.ToggleTextMover() end)
+  -- a running self-test ends first: its next step would close the box and undo a drag
+  moveButton:SetScript("OnClick", function()
+    local want = not (ns.TextMoverShown and ns.TextMoverShown()) -- what the player sees, as above
+    ns.PlayerAction(true)
+    ns.ToggleTextMover(want)
+  end)
   Tip(moveButton, function()
     return ns.TextMoverShown and ns.TextMoverShown() and L.btnCTDone or L.btnCTMove
   end, function()
@@ -443,12 +475,16 @@ local function Build()
       -- a change in the window shows the layout view (/vcrop reset in chat keeps the mode); through
       -- SetMode, so the overlay shown from Off gets the low-resolution warning like any other path
       -- a running self-test ends first: the mode is the player's, not that of a test step
-      if ns.SelfTestRunning and ns.SelfTestRunning() then ns.SelfTest(true) end
+      -- (the window stays open: the click came from it)
+      if ns.SelfTestRunning and ns.SelfTestRunning() then ns.SelfTest(true, true) end
       local mode = ns.Mode()
       ns.Reset()
       if mode ~= "layout" then ns.SetMode("layout") end
       return
     end
+    -- the first click already ends a running self-test: its next step would close the window and
+    -- disarm the button, so the second click could never come
+    ns.PlayerAction(true)
     armed = 0
     self:SetText(L.btnResetSure)
     self:SetScript("OnUpdate", function(s, elapsed)
@@ -481,18 +517,49 @@ end
 
 function ns.OptionsShown() return win and win:IsShown() or false end
 
+-- built and hidden (the self-test refreshes it in every step)
+function ns.BuildOptions()
+  if not built then Build() end
+end
+
 -- show = true opens, false closes, nil toggles
 function ns.ToggleOptions(show)
-  if not win then Build() end
-  -- a build that failed on some client gave one error at the click; it must not break the overlay
+  -- a build that failed on some client gives its error at every click (built again, not a
+  -- silent dead button); it must not break the overlay
+  if not built then Build() end
   if not built then return end
   if show == nil then show = not win:IsShown() end
-  if show then win:Show(); ns.RefreshOptions() else win:Hide() end
+  -- Show runs OnShow, which refreshes; an open window is refreshed again on purpose
+  if show then
+    if win:IsShown() then ns.RefreshOptions() else win:Show() end
+  else
+    win:Hide()
+  end
 end
 
 ------------------------------------------------------------------------
 -- entry in the game's AddOns options (Settings on new clients, Interface Options on old ones)
 ------------------------------------------------------------------------
+local BINDS = { { "VERTICROP_TOGGLE", "bindToggle" }, { "VERTICROP_REC", "bindRec" },
+  { "VERTICROP_OPTIONS", "bindOptions" } }
+function ns.PanelText()
+  local lines = {}
+  -- the commands are joined with ";" (Chinese: the full-width one)
+  for part in (L.help:gsub("\239\188\155", ";") .. ";"):gmatch("%s*(.-)%s*;") do
+    part = part:gsub("%.$", ""):gsub("\227\128\130$", "") -- the closing full stop of the list
+    if part ~= "" then lines[#lines + 1] = part end
+  end
+  lines[#lines + 1] = ""
+  local missing
+  for _, b in ipairs(BINDS) do
+    local key = ns.KeyName(b[1])
+    missing = missing or not key
+    lines[#lines + 1] = L.keyRow:format(L[b[2]], key or L.keyNone)
+  end
+  if missing then lines[#lines + 1] = L.tipNoKey end
+  return table.concat(lines, "\n")
+end
+
 function ns.InitOptions()
   local panel = CreateFrame("Frame")
   panel.name = "VertiCrop"
@@ -501,16 +568,22 @@ function ns.InitOptions()
   local s = Text(panel, "GameFontHighlightSmall", L.subtitle)
   s:SetPoint("TOPLEFT", 16, -40)
   local b = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-  b:SetSize(240, 26)
+  b:SetSize(280, 26) -- 36 letters (budget test): the French and Portuguese texts are 32
   b:SetPoint("TOPLEFT", 16, -64)
   b:SetText(L.btnOpen)
   Tip(b, L.btnOpen, L.tipOpen)
-  local h = Text(panel, "GameFontHighlightSmall", L.help)
+  -- one command a line, then the bound keys (read on every show: they can change any time)
+  local h = Text(panel, "GameFontHighlightSmall", ns.PanelText())
   h:SetPoint("TOPLEFT", 16, -100)
   h:SetWidth(560)
+  h:SetJustifyH("LEFT")
+  panel:SetScript("OnShow", function() h:SetText(ns.PanelText()) end)
   -- Blizzard's panel stays open: closing it from addon code runs its settings callbacks tainted
   -- (on WoW Forever that can break the game's combat text); our window is drawn above it
-  b:SetScript("OnClick", function() ns.ToggleOptions(true) end)
+  b:SetScript("OnClick", function()
+    ns.PlayerAction(true) -- a self-test step would close the window again
+    ns.ToggleOptions(true)
+  end)
 
   if Settings and Settings.RegisterCanvasLayoutCategory and Settings.RegisterAddOnCategory then
     Settings.RegisterAddOnCategory(Settings.RegisterCanvasLayoutCategory(panel, "VertiCrop"))

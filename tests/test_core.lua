@@ -248,6 +248,11 @@ end)
 test("saved settings are validated", function()
   local ns = M.load({ db = { alpha = 250, aspect = "21x9", platform = "myspace", grid = "yes" } })
   eq(ns.db.alpha, 100); eq(ns.db.aspect, "9x16"); eq(ns.db.platform, "all"); eq(ns.db.grid, true)
+  -- a hand-edited or old start point would push the combat text off the screen
+  ns = M.load({ db = { ctX = 5, ctY = -2 } })
+  eq(ns.db.ctX, 0.5); eq(ns.db.ctY, 0)
+  ns = M.load({ db = { ctX = -3, ctY = 7 } })
+  eq(ns.db.ctX, -0.5); eq(ns.db.ctY, 1)
 end)
 
 test("redraws when the screen size changes", function()
@@ -255,7 +260,24 @@ test("redraws when the screen size changes", function()
   local before = M.shownTextures("BACKGROUND")[1].w
   UIParent.w = 1024
   UIParent.scripts.OnSizeChanged(UIParent)
+  local soon = T.M.ns.renderSoon
+  soon.scripts.OnUpdate(soon, 0.01) -- on the next frame
   ok(M.shownTextures("BACKGROUND")[1].w < before)
+end)
+
+test("many size events (a dragged window border) render once, on the next frame", function()
+  local ns = M.load()
+  local real, n = ns.Render, 0
+  ns.Render = function() n = n + 1; return real() end
+  M.fire("DISPLAY_SIZE_CHANGED"); M.fire("UI_SCALE_CHANGED")
+  for _ = 1, 5 do UIParent.scripts.OnSizeChanged(UIParent) end
+  eq(n, 0, "nothing drawn during the drag")
+  ok(ns.renderSoon:IsShown())
+  ns.renderSoon.scripts.OnUpdate(ns.renderSoon, 0.01)
+  eq(n, 1, "one render")
+  ok(not ns.renderSoon:IsShown())
+  ok(ns.sizeWatch:IsShown(), "the size check still runs")
+  ns.Render = real
 end)
 
 test("slash commands", function()
@@ -311,10 +333,11 @@ test("addon menu at the minimap: tooltip with state, left click settings, right 
   ok(VertiCropOptions and VertiCropOptions:IsShown(), "left click: settings")
 end)
 
+-- the offset the running group took when it started playing (a running group keeps the old one)
 local function ctShift()
-  local a = CombatText.animGroup and CombatText.animGroup.anim
-  if not (a and CombatText.animGroup.playing) then return nil end
-  return a.x, a.y
+  local g = CombatText.animGroup
+  if not (g and g.playing and g.applied) then return nil end
+  return g.applied[1].x, g.applied[1].y
 end
 
 test("combat text: off by default, the game's own place stays", function()
@@ -535,17 +558,17 @@ test("combat text: an open box follows a UI scale change; the shift comes back w
 end)
 
 test("options: a broken saved window place falls back; the AddOns page never closes Blizzard's panel", function()
-  local ns = M.load({ settings = true, db = { pos = { "NOWHERE", "CENTER", 0, 0 } } })
+  local ns = M.load({ settings = true, gameOptions = "SettingsPanel", gameOptionsShown = true,
+    db = { pos = { "NOWHERE", "CENTER", 0, 0 } } })
   ns.ToggleOptions(true)
   ok(VertiCropOptions:IsShown()); eq(ns.db.pos, nil)
   eq(VertiCropOptions.points[1][1], "RIGHT")
-  local hid = false
-  _G.HideUIPanel = function() hid = true end
+  -- the mock's HideUIPanel and SettingsPanel:Hide raise an error
   local panel = M.categories[1].panel
   for _, o in ipairs(M.all) do
     if o.parent == panel and o.kind == "Button" then o.scripts.OnClick(o) end
   end
-  eq(hid, false)
+  ok(VertiCropOptions:IsShown())
 end)
 
 test("grid lines and the cross sit on whole screen pixels", function()
@@ -704,4 +727,95 @@ test("no -0.0 % for a 0 px margin on odd window sizes", function()
       ok(not text:find("-0.0", 1, true), s[1] .. "x" .. s[2] .. " " .. a.id .. ": " .. text)
     end
   end
+end)
+
+test("combat text: the shift comes back after every loading screen", function()
+  local ns = M.load()
+  ns.Set("ctMove", true)
+  local g = CombatText.animGroup
+  g:Stop() -- the client may drop the animation on a loading screen
+  M.fire("PLAYER_ENTERING_WORLD", false, false)
+  ok(g.playing and g.applied, "shift playing again")
+  eq(#M.ctWrites, 0, "nothing written on Blizzard's CombatText")
+end)
+
+test("the editor scale is rounded up to 0.01: no black edges on 1440p", function()
+  local ns = M.load({ phys = { 2560, 1440 } })
+  local editor = ns.CropEditorText()
+  ok(editor:find("1.34", 1, true) and not editor:find("1.33", 1, true), editor)
+  ns = M.load({ phys = { 1920, 1080 } })
+  ok(ns.CropEditorText():find("1.78", 1, true), "1080p stays ×1.78")
+end)
+
+test("a darkening slider event without a new value redraws nothing", function()
+  local ns = M.load()
+  ns.ToggleOptions(true)
+  local slider
+  for _, o in ipairs(M.all) do if o.kind == "Slider" then slider = o end end
+  local real, n = ns.Render, 0
+  ns.Render = function() n = n + 1; return real() end
+  slider.scripts.OnValueChanged(slider, ns.db.alpha + 1) -- inside the same 5 % step
+  eq(n, 0, "same step")
+  slider.scripts.OnValueChanged(slider, ns.db.alpha + 5)
+  ok(n >= 1, "a new value draws")
+  ns.Render = real
+end)
+
+test("the combat text shift holds a whole day: no hourly restart from the game's place", function()
+  local ns = M.load({ db = { ctMove = true } })
+  ns.ApplyCombatText()
+  local a = CombatText.animGroup.anims[1]
+  ok(a.endDelay >= 86400, tostring(a.endDelay))
+end)
+
+test("editor values: no visible black edge from the rounded percentages, at any usual size", function()
+  local ns = M.load()
+  local sizes = { { 1366, 768 }, { 1600, 900 }, { 1680, 1050 }, { 1920, 1080 }, { 1920, 1200 }, { 2560, 1080 },
+    { 2560, 1440 }, { 2560, 1600 }, { 3440, 1440 }, { 3840, 1080 }, { 3840, 1600 }, { 3840, 2160 }, { 5120, 1440 } }
+  for _, s in ipairs(sizes) do
+    _G.GetPhysicalScreenSize = function() return s[1], s[2] end
+    for _, a in ipairs({ "9x16", "4x5", "1x1", "16x9" }) do
+      ns.db.aspect = a
+      local name = s[1] .. "x" .. s[2] .. " " .. a
+      local text = ns.CropEditorText(true)
+      local scale = tonumber(text:match("×([%d%.]+)"))
+      local w, h, left, right, top, bottom = ns.CropPixels(ns.db, s[1], s[2])
+      local stretch, ow, oh = ns.CropStretch(ns.db, s[1], s[2])
+      local kw = s[1] * (1 - (ns.Pct(left, s[1]) + ns.Pct(right, s[1])) / 100)
+      local kh = s[2] * (1 - (ns.Pct(top, s[2]) + ns.Pct(bottom, s[2])) / 100)
+      local limit = scale == 1 and 5 or 2.5 -- an exact 1.00 is never changed (it would resample)
+      ok(math.max(ow - kw * scale, oh - kh * scale) <= limit + 1e-6, name .. " black edge")
+      ok(scale - stretch < 0.021, name .. " scaled up too far: " .. scale)
+      if stretch == 1 then eq(scale, 1, name .. " pixel-exact stays") end
+      ok(w and h, name)
+    end
+  end
+  ns.db.aspect = "9x16"
+  _G.GetPhysicalScreenSize = function() return 2560, 1080 end
+  ok(ns.CropEditorText():find("1.79", 1, true), "2560x1080 (left a black edge with 1.78)")
+end)
+
+test("Mexican clients: Spanish texts with a decimal point; Spain keeps the comma", function()
+  local ns = M.load({ locale = "esMX", phys = { 1920, 1080 } })
+  local text = ns.CropEditorText()
+  ok(text:find("34.2", 1, true) and text:find("1.78", 1, true), text)
+  ns = M.load({ locale = "esES", phys = { 1920, 1080 } })
+  ok(ns.CropEditorText():find("34,2", 1, true), "esES")
+end)
+
+test("addon menu tooltip: a hidden overlay is not 'recording mode: on'", function()
+  local ns = M.load({ compartment = true })
+  local function rec()
+    VertiCrop_OnCompartmentEnter()
+    for _, l in ipairs(GameTooltip.lines) do
+      local a, b = l, nil
+      if type(l) == "table" then a, b = l[1], l[2] end
+      if tostring(a):find(ns.L.optRec, 1, true) then return tostring(b or a) end
+    end
+  end
+  VertiCrop_ToggleRec()
+  ok(rec():find(ns.L.stateOn, 1, true), "on in recording mode")
+  VertiCrop_Toggle() -- hides the overlay, rec stays set
+  eq(ns.Mode(), "off")
+  ok(rec():find(ns.L.stateOff, 1, true), "off when nothing is shown: " .. rec())
 end)

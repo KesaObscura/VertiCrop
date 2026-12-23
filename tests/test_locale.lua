@@ -68,6 +68,8 @@ test("every text in the settings window fits on one line in every language", fun
     modeOff = 14, modeLayout = 14, modeRec = 14, platAllShort = 7, optAspect = 11, optPlatform = 11,
     secFrame = 24, secShow = 24, secCrop = 24, secCT = 24, btnCopy = 15,
     optLabels = 34, optCT = 34, btnCTMove = 18, btnCTDone = 18, optAlpha = 36, cropUnknown = 40, btnReset = 16, btnResetSure = 16,
+    -- the AddOns page button is 280 wide; the copy box hint has 290
+    btnOpen = 36, copyHint = 44,
   }
   for lang, t in pairs(all) do
     for key, max in pairs(budget) do
@@ -87,5 +89,24 @@ test("only characters the game fonts draw (no arrows: the Latin font shows a box
   ok(not src:find("\226\134\146", 1, true), "no → (U+2192) in Locale.lua")
   for _, ch in ipairs({ "\226\134\144", "\226\137\165", "\226\137\164" }) do -- ← ≥ ≤
     ok(not src:find(ch, 1, true), "no arrow or ≥ ≤ in Locale.lua")
+  end
+end)
+
+test("Russian step counts read right for every number (no fixed noun after a count)", function()
+  local ru = strings().ruRU
+  for _, n in ipairs({ 21, 22, 25, 41 }) do
+    for _, s in ipairs({ ru.stStart:format(n, 10), ru.stDone:format(n, n, 10, "x"),
+      ru.stStopped:format(3, n, 10, "x"), ru.stProgress:format(3, n) }) do
+      ok(not s:find("%d шаг"), s)
+    end
+  end
+end)
+
+test("one percent style a language: optAlpha, cropPct and tipAlpha agree", function()
+  for lang, t in pairs(strings()) do
+    local spaced = t.optAlpha:find(" %%%%") ~= nil
+    eq(t.cropPctLR:find(" %%%%") ~= nil, spaced, lang .. ".cropPctLR")
+    eq(t.cropPctTB:find(" %%%%") ~= nil, spaced, lang .. ".cropPctTB")
+    eq(t.tipAlpha:find("0 %%") ~= nil, spaced, lang .. ".tipAlpha")
   end
 end)
