@@ -5,7 +5,7 @@
 - Behind the scenes: more automatic checks (also on every pull request on GitHub), so fewer bugs reach you
 - `/vcrop selftest`:
   - it no longer starts in recording mode: it would show zones and windows in your clip;
-  - your own key or click during the test (recording key, overlay key, settings key, the addon menu, the settings window, "Move...", `/vcrop tiktok`) ends the test first, then does what you asked; the settings window stays open, so Reset can now be clicked during the test;
+  - your own key or click during the test (recording key, overlay key, settings key, the addon menu, the settings window, "Move...", `/vcrop tiktok`) ends the test first, then does what you asked; the test closes the settings window while it runs: `/vcrop opt` or your settings key ends the test and brings the window back to stay;
   - the platform steps now draw the zones even when you have them off;
   - one broken thing gives one line (with the number of steps), not dozens;
   - an error while your settings come back, and an action the game blocked, are reported now; the first error also goes to BugSack with its details;
