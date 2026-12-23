@@ -14,8 +14,8 @@ out in the editor that the important part ended up under the like button.
 
 One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Cataclysm
 Classic, Mists of Pandaria Classic and WoW Forever**. 9 languages. Tested in game on WoW Forever;
-Classic Era, TBC Anniversary and Mists of Pandaria Classic were tested with version 1.3, before the
-new settings window. Retail, Wrath and Cataclysm Classic are not confirmed yet, tell us how it works
+Classic Era, TBC Anniversary and Mists of Pandaria Classic were tested with version 1.3, one Classic
+client again with 1.6.8 (settings window and self-test). Retail, Wrath and Cataclysm Classic are not confirmed yet, tell us how it works
 for you.
 
 *Also from the author, for WoW Forever players: [Full Mana Forever](https://www.curseforge.com/wow/addons/full-mana-forever)
