@@ -286,3 +286,8 @@ test("the sample moves like the game's text: up, down or in an arc", function()
     eq(r.x > 0 and 1 or 0, want[1], mode); eq(r.y > 0 and 1 or -1, want[2], mode)
   end
 end)
+
+test("settings of an older version with recording set behind a hidden overlay: a /reload clears it", function()
+  local ns = M.load({ off = true, reload = true, db = db({ enabled = false, rec = true }) })
+  eq(ns.Mode(), "off"); eq(ns.db.rec, false)
+end)

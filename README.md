@@ -44,8 +44,9 @@ for you.
   reads best in the clip, and drawn above other frames. Font, colours and float mode stay the
   game's; the game's self combat text must be on in its options.
 - **Recording mode**: hides everything inside the frame. Only the dark sides and a thin border
-  stay, **outside** the frame, so cropping the recording cuts them away. Record your gameplay with
-  the frame on. The recording key ends it with the overlay hidden, so no zones flash at the end
+  stay, **outside** the frame, so cropping the recording cuts them away. With a very dark outside a
+  line beside the frame says for 10 seconds how to end it; the crop cuts it away too. Record your
+  gameplay with the frame on. The recording key ends it with the overlay hidden, so no zones flash at the end
   of a clip or a saved replay.
 - **Crop values for OBS** in pixels: width, height, left, right, and top and bottom when the
   screen is narrower than the format (`/vcrop px` or the settings window). Enter them in the
@@ -148,7 +149,7 @@ and the apps change their layout from time to time. Check your video in the app 
   recording or stream it, switch the overlay off with `/vcrop` (at 0% darkening the thin border
   still shows).
 - **How do I set up my WoW UI for TikTok, YouTube Shorts or Reels?** Show the overlay with `/vcrop` and pick the app with `/vcrop tiktok` (or `shorts`, `reels`, `all`). Red marks what the app covers, the yellow safe box what stays visible. Move your unit frames, cast bar and action bars into the yellow box with Edit Mode or your UI addon, then press the key you bound to recording mode (or type `/vcrop rec`).
-- **The frame is gone in the house editor, at the barber or in the Trading Post?** The game hides the whole UI there, addons too, and shows it again when you leave. Alt+Z does the same.
+- **The frame is gone in the house editor, at the barber or at the Trading Post?** The game hides the whole UI there, addons too, and shows it again when you leave. Alt+Z does the same.
 - **The frame disappears in the game's options?** On purpose: it steps aside so you can read them, and comes back when you close them.
 - **Does it change my UI?** No. It only draws on top of the screen; it never moves, hides or
   resizes other frames (only the game's combat text, if you tick *Move combat text*), and it does
