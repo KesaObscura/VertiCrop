@@ -158,7 +158,7 @@ test("the settings window remembers where it was dragged", function()
   local ns, win = open()
   win:ClearAllPoints()
   win:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 120, -80)
-  win.scripts.OnDragStop(win)
+  win.scripts.OnDragStart(win); win.scripts.OnDragStop(win)
   local pos = ns.db.pos
   eq(pos[1], "TOPLEFT"); eq(pos[2], "TOPLEFT"); eq(pos[3], 120); eq(pos[4], -80)
   ns.Reset()
@@ -311,7 +311,7 @@ test("overlay hidden in recording mode (/vcrop, the overlay key): the row says O
   local ns, win = open()
   SlashCmdList.VERTICROP("rec")
   SlashCmdList.VERTICROP("")
-  eq(ns.db.enabled, false); eq(ns.db.rec, true, "recording mode stays set, as in 1.5")
+  eq(ns.db.enabled, false); eq(ns.db.rec, false, "nothing left set")
   ns.ToggleOptions(true)
   eq(ns.Mode(), "off")
   eq(find("CheckButton", "mode", "off"):GetChecked(), true)
@@ -384,12 +384,12 @@ test("tooltips name the bound key, or where to bind one", function()
     return table.concat(GameTooltip.lines or {}, " ")
   end
   local rec, overlay = find("CheckButton", "mode", "rec"), find("CheckButton", "mode", "layout")
-  ok(tip(rec):find(ns.L.tipNoKey, 1, true), "no key bound")
+  ok(tip(rec):find(ns.L.msgRecNoKey, 1, true), "no key bound: the chat command ends it")
   _G.GetBindingKey = function(cmd)
     return ({ VERTICROP_REC = "SHIFT-F9", VERTICROP_TOGGLE = "F8", VERTICROP_OPTIONS = "CTRL-F8" })[cmd]
   end
   _G.GetBindingText = function(k) return (k:gsub("SHIFT", "Shift"):gsub("CTRL", "Ctrl")) end
-  ok(tip(rec):find(ns.L.tipKey:format("Shift-F9"), 1, true), "recording key")
+  ok(tip(rec):find(ns.L.msgRecKey:format("Shift-F9"), 1, true), "recording key")
   ok(tip(overlay):find(ns.L.tipKey:format("F8"), 1, true), "overlay key")
   local close
   for _, o in ipairs(controls("Button")) do if o.scripts.OnEnter and not o.text then close = o end end
@@ -433,8 +433,10 @@ test("a new window size with the overlay on says the new crop values once, a sec
   M.fire("DISPLAY_SIZE_CHANGED")
   ns.sizeWatch.scripts.OnUpdate(ns.sizeWatch, 1.1)
   eq(#M.printed, n + 1, "overlay off: no line")
-  ns.Set("enabled", true); ns.CheckSize()
-  eq(#M.printed, n + 1, "and no stale line when it comes back")
+  ns.Set("enabled", true)
+  eq(#M.printed, n + 2, "said when it is shown again")
+  ns.CheckSize()
+  eq(#M.printed, n + 2, "once")
 end)
 
 test("tooltip texts from functions are new on every hover (crop values after a format change)", function()
@@ -658,12 +660,14 @@ test("the AddOns page: one command a line, then the bound keys, read again on ev
   end
 end)
 
-test("the overlay key bringing back recording mode says how to end it, with the key", function()
-  local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
-  _G.GetBindingKey = function(cmd) return cmd == "VERTICROP_REC" and "SHIFT-F9" or nil end
-  VertiCrop_ToggleRec()
-  VertiCrop_Toggle() -- overlay hidden, recording mode still set
-  VertiCrop_Toggle() -- back: the clean recording frame
+test("a /reload in recording mode says how to end it, with the key", function()
+  local reset = M.reset
+  M.reset = function(o)
+    reset(o)
+    _G.GetBindingKey = function(cmd) return cmd == "VERTICROP_REC" and "SHIFT-F9" or nil end
+  end
+  local ns = M.load({ off = true, reload = true, db = { enabled = true, rec = true, seen = true, news = "1.5" } })
+  M.reset = reset
   eq(ns.Mode(), "rec")
   local last = M.printed[#M.printed]
   ok(last:find(ns.L.msgRecKey:format("Shift-F9"), 1, true), "the key: " .. last)

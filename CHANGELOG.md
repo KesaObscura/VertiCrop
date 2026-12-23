@@ -1,5 +1,14 @@
 # Changelog
 
+**VertiCrop 1.6.9**
+
+- The overlay steps aside while the game's options window is open: no more darkening over it
+- The overlay key always shows the layout; only the recording key or `/vcrop rec` starts recording mode
+- New chat words, also for macros: `/vcrop on`, `off`, `rec on`, `rec off`
+- Recording with a dark outside: a line beside the frame says how to end it
+- Changed window size: you hear about the new crop values also after the overlay was off or after a login
+- Fixes for combat text placement, dragging windows, 16:9 on 1440p ultrawide and Macs with a notch
+
 **VertiCrop 1.6.8**
 
 - Behind the scenes: more automatic checks (also on every pull request on GitHub), so fewer bugs reach you

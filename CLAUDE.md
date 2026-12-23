@@ -114,8 +114,20 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
   recording mode goes on and when the overlay goes off: it must never be in a recording. In
   recording mode (`ns.Mode() == "rec"`, not the raw `rec`) "Move..." is disabled and
   `ns.ToggleTextMover(true)` does nothing. `ns.Set` closes the window and the box whenever the
-  result is recording mode (also `/vcrop` with `rec` still set), and gives the low-resolution
+  result is recording mode, and gives the low-resolution
   warning on every path that shows the overlay.
+- The overlay key and `/vcrop` show the layout or nothing (`rec` is cleared both ways): only the
+  recording key and `/vcrop rec` start recording mode. `/vcrop on|layout|off|rec on|rec off` set a
+  fixed state; `rec off` leaves a layout on screen alone.
+- While the game's options window (strata HIGH, below ours) is open and our window is not, the
+  overlay has alpha 0 (`ns.StepAside`, polled on our own frame; never hook SettingsPanel). The mode
+  does not change. The settings window follows the same check for Esc (UISpecialFrames).
+- `ns.db.size` is the screen size the crop values were last shown for (chat line in `ns.CheckSize`
+  when it differs and the overlay shows; Reset keeps it; not checked during a self-test).
+- Recording mode with darkening from 85 % on shows the "End it with" line left of the frame for 10 s
+  (`ns.StartHint`), outside the crop: the chat is black there.
+- `ns.FullHeight`: on Macs with a notch UIParent is lower than the window; the height then comes
+  from the scale (768 / effective scale), only for a difference of 0.5 to 10 %. Not seen on a Mac.
 - `ns.Set("rec", true)` also sets `enabled` and closes the settings window; the recording key is
   "clean frame on / everything off": it starts recording mode (also with the overlay hidden) and
   ends it with the overlay hidden (no zones at the end of a clip).
@@ -123,14 +135,17 @@ checkboxes, radios or sliders (they differ between clients; `UIPanelButtonTempla
 - Never close Blizzard's SettingsPanel / InterfaceOptionsFrame from addon code (tainted settings
   callbacks); our window is FULLSCREEN_DIALOG above it. Closing that panel goes back to the game
   menu and hides every UISpecialFrames entry, so the window is in UISpecialFrames (Esc closes it)
-  only when it was opened while the game's options were not shown.
+  only while the game's options are not shown (checked every frame while it is open).
 - Key bindings stay in `category="ADDONS"`: an own category is reported to taint. Try one only in a
   separate test build, never together with other changes.
 - The addon compartment (minimap addon menu) exists only on Mainline (Retail, Forever), not on
   the Classic clients: `msgMenu` is added to msgFirst only with
   `AddonCompartmentFrame`.
 - The combat text shift is applied again on PLAYER_ENTERING_WORLD, size/scale events and when an
-  own watcher frame on UIParent shows (Alt+Z, cinematics may stop animations of hidden frames).
+  own watcher frame on UIParent shows (Alt+Z, cinematics may stop animations of hidden frames);
+  the watcher also compares WorldFrame, scales and the float mode twice a second while the text is
+  moved (no event tells). Float mode "down" (CVar floatingCombatTextFloatMode_v2 = 2, only read)
+  starts at the line itself, without the font height.
 - OBS crop text shows top/bottom only when they are not 0 (`L.cropTB`, a third line).
 - With `GetPhysicalScreenSize` the frame is built from the `ns.CropPixels` numbers (pixel-exact
   with the OBS crop; the exact 9:16 width is 607.5 px on 1080p). Dead zones have a solid inner

@@ -62,8 +62,8 @@ for you.
   itself on hover.
 - **Key bindings** (*Options → Key Bindings*, entries starting with "VertiCrop:"; none set at first): overlay on/off, recording mode on/off,
   settings. The settings window shows the keys you bound under the mode buttons and in the tooltips.
-- **Window size warning**: when the game window gets another size while the overlay is on, the new crop values
-  come in the chat.
+- **Window size warning**: when the game window gets another size, the new crop values come in the chat,
+  at once or the next time you show the overlay.
 - 9 languages: English, Deutsch, Español, Français, Русский, 한국어, Português, 简体中文, 繁體中文.
   The addon follows your game language.
 
@@ -73,9 +73,9 @@ and the apps change their layout from time to time. Check your video in the app 
 ## How to make WoW Shorts, TikToks and Reels with VertiCrop
 
 1. `/vcrop opt`, choose the format and the platform.
-2. Move your UI so that what matters is inside the yellow safe box and out of the red. On Retail
-   and WoW Forever save a separate Edit Mode layout just for recording; on Classic use your UI
-   addon (for example MoveAny or Bartender).
+2. Move your UI so that what matters is inside the yellow safe box and out of the red. Save a
+   separate Edit Mode layout just for recording (Esc → Edit Mode); if your client has no Edit Mode,
+   use your UI addon (for example MoveAny or Bartender).
 3. Optional: tick *Move combat text*, click *Move...* and drag the box to where your own damage
    and heal numbers should start. Numbers over enemies are drawn by the game and cannot be moved.
 4. `/vcrop rec` (or the key you bound to it) and record the full screen: in OBS a *Game Capture* source
@@ -131,6 +131,7 @@ and the apps change their layout from time to time. Check your video in the app 
 |---|---|
 | `/vcrop` | overlay on/off (it starts off at every login) |
 | `/vcrop rec` | recording mode on/off |
+| `/vcrop on` / `off` / `rec on` / `rec off` | the same, but always to that state: for macros |
 | `/vcrop opt` | settings window |
 | `/vcrop px` | crop values for OBS in pixels |
 | `/vcrop 9:16` / `4:5` / `1:1` / `16:9` | switch the format |
@@ -146,7 +147,9 @@ and the apps change their layout from time to time. Check your video in the app 
   addon draws sits outside the frame, and the crop cuts it away. If you also keep the full 16:9
   recording or stream it, switch the overlay off with `/vcrop` (at 0% darkening the thin border
   still shows).
-- **How do I set up my WoW UI for TikTok, YouTube Shorts or Reels?** Show the overlay with `/vcrop` and pick the app with `/vcrop tiktok` (or `shorts`, `reels`, `all`). Red marks what the app covers, the yellow safe box what stays visible. Move your unit frames, cast bar and action bars into the yellow box with Edit Mode (Retail, WoW Forever) or your UI addon (Classic), then press the key you bound to recording mode (or type `/vcrop rec`).
+- **How do I set up my WoW UI for TikTok, YouTube Shorts or Reels?** Show the overlay with `/vcrop` and pick the app with `/vcrop tiktok` (or `shorts`, `reels`, `all`). Red marks what the app covers, the yellow safe box what stays visible. Move your unit frames, cast bar and action bars into the yellow box with Edit Mode or your UI addon, then press the key you bound to recording mode (or type `/vcrop rec`).
+- **The frame is gone in the house editor, at the barber or in the Trading Post?** The game hides the whole UI there, addons too, and shows it again when you leave. Alt+Z does the same.
+- **The frame disappears in the game's options?** On purpose: it steps aside so you can read them, and comes back when you close them.
 - **Does it change my UI?** No. It only draws on top of the screen; it never moves, hides or
   resizes other frames (only the game's combat text, if you tick *Move combat text*), and it does
   not take mouse clicks.

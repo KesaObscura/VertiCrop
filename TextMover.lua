@@ -21,6 +21,7 @@ local max, min = math.max, math.min
 local GAME_START_Y = 384 / 768 -- the game's start, share of the WorldFrame height (CombatText units)
 local GAME_RISE = 225 / 768    -- how far the game's text scrolls up, same units
 local GAME_SECONDS = 1.9       -- in this time
+local ARC = 150                -- "arc" mode: as far up and to the side, CombatText units
 local GAME_TEXT_HEIGHT = 25    -- height of the game's messages, CombatText units
 local HOLD = 86400             -- one animation cycle (a day: the restart practically never comes)
 
@@ -39,9 +40,10 @@ local function FontDrop()
     local holder = CreateFrame("Frame", nil, UIParent)
     holder:SetSize(1, 1)
     holder:SetAlpha(0)
-    measure = holder:CreateFontString(nil, "OVERLAY")
-    measure:SetPoint("TOP")
-    measure.holder = holder
+    local fs = holder:CreateFontString(nil, "OVERLAY")
+    fs:SetPoint("TOP")
+    fs.holder = holder
+    measure = fs -- last: a build that failed halfway is tried again
   end
   measure:SetFontObject(font)
   measure:SetText("0")
@@ -50,10 +52,19 @@ local function FontDrop()
   return tonumber(font.GetFont and select(2, font:GetFont())) or 0
 end
 
--- an unknown CVar (a client without it) counts as on: no false warning
-local function GameTextOn()
+local function CVar(name)
   local get = (C_CVar and C_CVar.GetCVar) or GetCVar
-  return not get or get("enableFloatingCombatText") ~= "0"
+  return get and get(name)
+end
+-- an unknown CVar (a client without it) counts as on: no false warning
+local function GameTextOn() return CVar("enableFloatingCombatText") ~= "0" end
+
+-- the game's float mode: "up" (its default), "down" or "arc". In "down" the first message starts
+-- right at the start point (the game anchors it by its top), in the others a font height lower
+local function FloatMode()
+  local v = CVar("floatingCombatTextFloatMode_v2")
+  if v == nil or v == "1" then return "up" end
+  return v == "2" and "down" or "arc"
 end
 
 -- shift from the game's start point to the saved one, in the CombatText frame's own units
@@ -62,7 +73,17 @@ function ns.CombatTextShift()
   if not ct or not WorldFrame then return 0, 0 end
   local W, H = WorldFrame:GetWidth(), WorldFrame:GetHeight()
   local k = WorldFrame:GetEffectiveScale() / ct:GetEffectiveScale()
-  return ns.db.ctX * W * k, ns.db.ctY * H * k - GAME_START_Y * H + FontDrop()
+  return ns.db.ctX * W * k, ns.db.ctY * H * k - GAME_START_Y * H + (FloatMode() == "down" and 0 or FontDrop())
+end
+
+-- what the shift and the box's place are made of. No event tells when only WorldFrame changes
+-- (viewport addons, cinematics) or the float mode: compared twice a second while the text is moved
+local applied
+local function Geometry()
+  local ct = Frame()
+  return ("%.1f %.1f %.1f %.1f %.4f %.4f %s"):format(WorldFrame:GetWidth(), WorldFrame:GetHeight(),
+    WorldFrame:GetLeft() or 0, WorldFrame:GetBottom() or 0, WorldFrame:GetEffectiveScale(),
+    ct and ct:GetEffectiveScale() or 0, FloatMode())
 end
 
 function ns.ApplyCombatText()
@@ -70,6 +91,7 @@ function ns.ApplyCombatText()
   if not ct or not ns.db then return end
   -- nothing on Blizzard's frame for players who never move the text (origStrata needs no group)
   if not shiftGroup and not ns.db.ctMove then return end
+  applied = Geometry()
   if not shiftGroup then
     shiftGroup = ct:CreateAnimationGroup()
     shiftGroup:SetLooping("REPEAT")
@@ -105,11 +127,16 @@ local function ToMover()
   return WorldFrame:GetEffectiveScale() / mover:GetEffectiveScale()
 end
 
+-- WorldFrame's bottom left corner: not the screen's with a viewport addon (the game's text hangs
+-- on WorldFrame)
+local function WorldCorner() return WorldFrame:GetLeft() or 0, WorldFrame:GetBottom() or 0 end
+
 local function PlaceMover()
   local k = ToMover()
+  local x0, y0 = WorldCorner()
   mover:ClearAllPoints()
-  mover:SetPoint("TOP", UIParent, "BOTTOMLEFT", (ns.db.ctX + 0.5) * WorldFrame:GetWidth() * k,
-    ns.db.ctY * WorldFrame:GetHeight() * k)
+  mover:SetPoint("TOP", UIParent, "BOTTOMLEFT", ((ns.db.ctX + 0.5) * WorldFrame:GetWidth() + x0) * k,
+    (ns.db.ctY * WorldFrame:GetHeight() + y0) * k)
 end
 
 -- the box's top centre is the start point
@@ -117,8 +144,9 @@ local function ReadMover()
   local left, right, top = mover:GetLeft(), mover:GetRight(), mover:GetTop()
   if not (left and right and top) then return end
   local k = ToMover()
-  ns.db.ctX = max(-0.5, min(0.5, (left + right) / 2 / k / WorldFrame:GetWidth() - 0.5))
-  ns.db.ctY = max(0, min(1, top / k / WorldFrame:GetHeight()))
+  local x0, y0 = WorldCorner()
+  ns.db.ctX = max(-0.5, min(0.5, ((left + right) / 2 / k - x0) / WorldFrame:GetWidth() - 0.5))
+  ns.db.ctY = max(0, min(1, (top / k - y0) / WorldFrame:GetHeight()))
   ns.ApplyCombatText()
 end
 
@@ -147,9 +175,25 @@ local function StartSample()
   -- (a font size of 25 by SetFont draws much smaller than the game's 25 high fixed-size text)
   if _G.CombatTextFont then mover.sample:SetFontObject(_G.CombatTextFont) end
   if mover.sample.SetTextHeight then mover.sample:SetTextHeight(GAME_TEXT_HEIGHT * toMover) end
-  mover.sampleRise:SetOffset(0, GAME_RISE * H * toMover)
+  local mode = FloatMode()
+  if mode == "arc" then
+    mover.sampleRise:SetOffset(ARC * toMover, ARC * toMover)
+  else
+    mover.sampleRise:SetOffset(0, (mode == "down" and -1 or 1) * GAME_RISE * H * toMover)
+  end
   mover.sampleGroup:Stop()
   mover.sampleGroup:Play()
+end
+
+-- ends a drag, also when the box hides in the middle of it (Esc, the recording key, Alt+Z)
+local function StopDrag()
+  if not mover:GetScript("OnUpdate") then return end
+  mover:SetScript("OnUpdate", nil)
+  mover:StopMovingOrSizing()
+  -- the place is ours (ctX / ctY), not the client's layout cache
+  if mover.SetUserPlaced then mover:SetUserPlaced(false) end
+  ReadMover()
+  PlaceMover()
 end
 
 local function BuildMover()
@@ -166,14 +210,8 @@ local function BuildMover()
     sinceRead = 0
     self:SetScript("OnUpdate", FollowDrag)
   end)
-  mover:SetScript("OnDragStop", function(self)
-    self:SetScript("OnUpdate", nil)
-    self:StopMovingOrSizing()
-    -- the place is ours (ctX / ctY), not the client's layout cache
-    if self.SetUserPlaced then self:SetUserPlaced(false) end
-    ReadMover()
-    PlaceMover()
-  end)
+  mover:SetScript("OnDragStop", StopDrag)
+  mover:SetScript("OnHide", StopDrag)
   -- only an outline: the real text appears inside the box and must stay visible
   local area = mover:CreateTexture(nil, "BACKGROUND")
   area:SetPoint("TOPLEFT")
@@ -230,8 +268,9 @@ end
 
 -- show = true / false, nil toggles
 function ns.ToggleTextMover(show)
-  if not mover then BuildMover() end
-  if not moverBuilt then return end
+  -- a build that failed on some client gives its error at every click (built again), like the
+  -- settings window: not a silent dead button
+  if not moverBuilt then BuildMover() end
   if show == nil then show = not mover:IsShown() end
   -- never in recording mode: the box would end up in the video
   if show and ns.Mode() == "rec" then return end
@@ -246,12 +285,7 @@ function ns.ToggleTextMover(show)
     StartSample()
   else
     mover.sampleGroup:Stop()
-    if mover:GetScript("OnUpdate") then -- hidden while dragged (Esc, the recording key)
-      mover:SetScript("OnUpdate", nil)
-      mover:StopMovingOrSizing()
-      if mover.SetUserPlaced then mover:SetUserPlaced(false) end
-      ReadMover()
-    end
+    StopDrag() -- before it hides: its place is read from the screen
     mover:Hide()
   end
   if ns.RefreshOptions then ns.RefreshOptions() end
@@ -261,7 +295,7 @@ function ns.TextMoverShown() return mover and mover:IsShown() or false end
 
 -- self-test: the box's tooltip once (set on the box itself, not through the window's Tip)
 function ns.TouchMoverTip()
-  if not mover then return end
+  if not moverBuilt then return end
   local enter, leave = mover:GetScript("OnEnter"), mover:GetScript("OnLeave")
   if enter then enter(mover) end
   if leave then leave(mover) end
@@ -284,4 +318,23 @@ events:RegisterEvent("PLAYER_ENTERING_WORLD") -- after every loading screen
 -- the client may stop animations of a hidden frame (Alt+Z, cinematics): start the shift again
 -- when the UI shows again; this watcher is our own frame, nothing is written on CombatText
 local watcher = CreateFrame("Frame", nil, UIParent)
-watcher:SetScript("OnShow", function() ns.ApplyCombatText() end)
+watcher:SetScript("OnShow", function()
+  ns.ApplyCombatText()
+  if not ns.TextMoverShown() then return end
+  -- the box belongs to the settings window: closed while the UI was hidden, the box goes too
+  if ns.OptionsShown and not ns.OptionsShown() then
+    ns.ToggleTextMover(false)
+  else
+    PlaceMover()
+    StartSample()
+  end
+end)
+local sinceLook = 0
+watcher:SetScript("OnUpdate", function(_, elapsed)
+  sinceLook = sinceLook + (elapsed or 0)
+  if sinceLook < 0.5 then return end
+  sinceLook = 0
+  if not (ns.db and ns.db.ctMove and applied) or applied == Geometry() then return end
+  ns.ApplyCombatText()
+  if ns.TextMoverShown() and not mover:GetScript("OnUpdate") then PlaceMover(); StartSample() end
+end)

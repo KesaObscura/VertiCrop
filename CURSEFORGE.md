@@ -26,14 +26,14 @@ One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Ca
 - **Off at every login**: a tool for setting up and recording, not for playing — `/vcrop` or your key binding switches it on, all other settings are kept.
 - **Settings window** with one row Off / Layout / Recording, format and platform as buttons, and an explanation on every option: `/vcrop opt`, the game's *Options > AddOns*, or, on Retail and WoW Forever, the addon menu at the minimap (left click: settings, right click: overlay on/off).
 - **Key bindings** (none set at first: *Options > Key Bindings*, entries starting with "VertiCrop:"): overlay on/off, recording mode on/off, settings; the settings window shows your keys.
-- **Window size warning**: change the size of the game window while the overlay is on and VertiCrop says the new crop values in the chat.
+- **Window size warning**: when the game window gets another size, VertiCrop says the new crop values in the chat, at once or the next time you show the overlay.
 - Never moves your frames: it only draws on top of the screen and lets every mouse click through (only the game's combat text moves, if you tick *Move combat text*).
 - 9 languages: English, Deutsch, Español, Français, Русский, 한국어, Português, 简体中文, 繁體中文.
 
 ## How to make WoW Shorts, TikToks and Reels with VertiCrop
 
 1. `/vcrop opt` — choose the format and the platform.
-2. Move your UI so that what matters is inside the yellow safe box and out of the red. On Retail and WoW Forever save a separate **Edit Mode layout just for recording**; on Classic use your UI addon (for example MoveAny or Bartender).
+2. Move your UI so that what matters is inside the yellow safe box and out of the red. Save a separate **Edit Mode layout just for recording** (Esc > Edit Mode); if your client has no Edit Mode, use your UI addon (for example MoveAny or Bartender).
 3. Optional: tick **Move combat text**, click *Move...* and drag the box to where your own damage and heal numbers should start. Numbers over enemies are drawn by the game and cannot be moved.
 4. `/vcrop rec` or the key you bound to it — record the full screen: in OBS a *Game Capture* source (or a *Window Capture* of the game, client area only).
 5. Crop the recording with the values from `/vcrop px` (in your editor, or in OBS, see below) and scale it to 1080×1920. On a 1080p screen the 9:16 crop is only 608×1080; a 1440p screen gives a sharper clip, but only if OBS records at that size too (see *Recording size* below).
@@ -64,6 +64,7 @@ One download for **Retail (Midnight), Classic Era, TBC Anniversary, Wrath and Ca
 |---|---|
 | `/vcrop` | overlay on/off (it starts off at every login) |
 | `/vcrop rec` | recording mode on/off |
+| `/vcrop on` / `off` / `rec on` / `rec off` | the same, but always to that state: for macros |
 | `/vcrop opt` | settings window |
 | `/vcrop px` | crop values for OBS in pixels |
 | `/vcrop 9:16` / `4:5` / `1:1` / `16:9` | switch the format |
@@ -89,7 +90,9 @@ The safe zones are rounded from measured 1080×1920 layouts of YouTube Shorts, T
 ## FAQ
 
 - **Does the frame end up in my video?** Not inside the crop: in recording mode everything VertiCrop draws sits outside the frame. Keeping the full 16:9 recording too, or streaming it? Switch the overlay off with `/vcrop` (at 0% darkening the thin border still shows).
-- **How do I set up my WoW UI for TikTok, YouTube Shorts or Reels?** Show the overlay with `/vcrop` and pick the app with `/vcrop tiktok` (or `shorts`, `reels`, `all`). Red marks what the app covers, the yellow safe box what stays visible. Move your unit frames, cast bar and action bars into the yellow box with Edit Mode (Retail, WoW Forever) or your UI addon (Classic), then press the key you bound to recording mode (or type `/vcrop rec`).
+- **How do I set up my WoW UI for TikTok, YouTube Shorts or Reels?** Show the overlay with `/vcrop` and pick the app with `/vcrop tiktok` (or `shorts`, `reels`, `all`). Red marks what the app covers, the yellow safe box what stays visible. Move your unit frames, cast bar and action bars into the yellow box with Edit Mode or your UI addon, then press the key you bound to recording mode (or type `/vcrop rec`).
+- **The frame is gone in the house editor, at the barber or in the Trading Post?** The game hides the whole UI there, addons too, and shows it again when you leave. Alt+Z does the same.
+- **The frame disappears in the game's options?** On purpose: it steps aside so you can read them, and comes back when you close them.
 - **Does it move or hide my UI?** No. It only draws on top (it moves only the game's combat text, if you tick *Move combat text*).
 - **Which game versions?** Retail, Classic Era, TBC Anniversary, Wrath and Cataclysm Classic, Mists of Pandaria Classic and WoW Forever, from one download (see *Tested so far*).
 - **How do I record WoW for TikTok or YouTube Shorts?** Lay out your UI with VertiCrop's 9:16 frame and safe zones, start recording mode (`/vcrop rec` or the key you bound to it), record the full screen (OBS Game Capture), then crop it with the values from `/vcrop px` and scale it to 1080×1920.

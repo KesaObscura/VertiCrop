@@ -31,7 +31,7 @@ setmetatable(_G, { __newindex = function(t, k, v)
 end })
 T.GLOBALS_MT = getmetatable(_G)
 local dir = arg[0]:match("^(.*)run%.lua$") or "./"
-for _, f in ipairs({ "test_core.lua", "test_ui.lua", "test_locale.lua", "test_meta.lua", "test_selftest.lua" }) do
+for _, f in ipairs({ "test_core.lua", "test_ui.lua", "test_states.lua", "test_locale.lua", "test_meta.lua", "test_selftest.lua" }) do
   assert(loadfile(dir .. f))()
 end
 for _, t in ipairs(tests) do

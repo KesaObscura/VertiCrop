@@ -13,6 +13,7 @@ function methods:GetEffectiveScale()
   if self.fixedScale then return self.fixedScale end
   return (self.ownScale or 1) * (self.parent and self.parent:GetEffectiveScale() or 1)
 end
+function methods:SetAlpha(a) self.alpha = a end
 function methods:SetScale(s) self.ownScale = s end
 -- the game marks a frame moved by the player as user placed (saved in its layout cache)
 function methods:StartMoving() self.userPlaced = true end
@@ -22,7 +23,7 @@ for _, name in ipairs({ "SetClampedToScreen", "SetMovable", "RegisterForDrag",
   "StopMovingOrSizing", "SetJustifyH", "SetHitRectInsets", "SetPushedTexture",
   "SetDisabledCheckedTexture", "SetBlendMode", "SetTexCoord", "SetOrientation", "SetValueStep",
   "SetObeyStepOnDrag", "SetThumbTexture", "EnableMouseWheel", "SetMotionScriptsWhileDisabled",
-  "SetAutoFocus", "SetFocus", "ClearFocus", "HighlightText", "SetDrawLayer", "SetAlpha", "SetNormalTexture", "SetCheckedTexture", "SetHighlightTexture", "SetTexture" }) do
+  "SetAutoFocus", "SetFocus", "ClearFocus", "HighlightText", "SetDrawLayer", "SetNormalTexture", "SetCheckedTexture", "SetHighlightTexture", "SetTexture" }) do
   methods[name] = noop
 end
 
@@ -192,6 +193,8 @@ function M.reset(opts)
   -- WorldFrame: the game window in its own units (scale 1)
   _G.WorldFrame = new("Frame", nil, "WorldFrame")
   WorldFrame.w, WorldFrame.h = 1920, 1080
+  WorldFrame.GetLeft = function() return WorldFrame.x0 or 0 end -- moved by viewport addons
+  WorldFrame.GetBottom = function() return WorldFrame.y0 or 0 end
   -- Blizzard_CombatText: a frame whose Lua fields an addon must never write (secret values)
   M.cvars = { enableFloatingCombatText = opts.selfText == false and "0" or "1" }
   _G.GetCVar = function(k) return M.cvars[k] end

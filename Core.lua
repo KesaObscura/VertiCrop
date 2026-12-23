@@ -1,7 +1,7 @@
 local ADDON, ns = ...
 local L = ns.L
 
-ns.VERSION = "1.6.8"
+ns.VERSION = "1.6.9"
 ns.NAME = "|cff5be37dVertiCrop|r" -- the green of the icon and of the TOC title
 local PREFIX = ns.NAME .. ": "
 local floor, max, min = math.floor, math.max, math.min
@@ -200,7 +200,7 @@ function ns.CropText()
   return text
 end
 
--- the size a clip of each format is posted in
+-- the size a clip of each format is posted in (16:9: at least this size, see CropStretch)
 ns.OUTPUT = { ["9x16"] = { 1080, 1920 }, ["4x5"] = { 1080, 1350 }, ["1x1"] = { 1080, 1080 },
   ["16x9"] = { 1920, 1080 } }
 
@@ -208,7 +208,10 @@ ns.OUTPUT = { ["9x16"] = { 1080, 1920 }, ["4x5"] = { 1080, 1350 }, ["1x1"] = { 1
 function ns.CropStretch(d, physW, physH)
   local w, h = ns.CropPixels(d, physW, physH)
   if not w then return nil end
-  local out = ns.OUTPUT[ns.Aspect(d.aspect).id]
+  local id = ns.Aspect(d.aspect).id
+  -- a normal video has no 1080p limit: a 2560x1440 crop is posted as it is, not shrunk
+  if id == "16x9" and h >= 1080 then return 1, w, h end
+  local out = ns.OUTPUT[id]
   return out[2] / h, out[1], out[2]
 end
 
@@ -261,6 +264,26 @@ local overlay = CreateFrame("Frame", "VertiCropOverlay", UIParent)
 overlay:SetAllPoints(UIParent)
 overlay:SetFrameStrata("DIALOG")
 overlay:Hide()
+
+-- The game's own options window lies below our DIALOG strata: the darkening and the lines would
+-- cover it. While it is open the overlay is see-through, unless our settings window is open too
+-- (then the player looks at the overlay). Only read, a few times a second, on our own frame:
+-- nothing is hooked or written on Blizzard's window.
+function ns.GameOptionsShown()
+  return (SettingsPanel and SettingsPanel:IsShown()) or (InterfaceOptionsFrame and InterfaceOptionsFrame:IsShown())
+    or false
+end
+function ns.StepAside()
+  overlay:SetAlpha(ns.GameOptionsShown() and not (ns.OptionsShown and ns.OptionsShown()) and 0 or 1)
+end
+local sinceAside = 0
+overlay:SetScript("OnUpdate", function(_, elapsed)
+  sinceAside = sinceAside + (elapsed or 0)
+  if sinceAside >= 0.1 then
+    sinceAside = 0
+    ns.StepAside()
+  end
+end)
 
 local LAYERS = { mask = "BACKGROUND", zone = "BORDER", shadow = "BORDER", shadowGrid = "BORDER", edge = "ARTWORK",
   grid = "ARTWORK", box = "ARTWORK", border = "OVERLAY" }
@@ -318,6 +341,36 @@ local function PlaceLabel(name, text, rect, wrap)
   fs:Show()
 end
 
+-- Recording mode with a (nearly) black outside hides the chat with the line that says how to end
+-- it: the same line stands beside the frame for a while, outside the crop.
+local HINT_ALPHA, HINT_SECONDS = 85, 10
+local hintLeft = 0
+local hint = CreateFrame("Frame")
+hint:Hide()
+hint:SetScript("OnUpdate", function(self, elapsed)
+  hintLeft = hintLeft - (elapsed or 0)
+  if hintLeft <= 0 then
+    self:Hide()
+    if labels.recHint then labels.recHint:Hide() end
+  end
+end)
+ns.hint = hint
+function ns.StartHint()
+  hintLeft = HINT_SECONDS
+  hint:Show()
+end
+
+-- UIParent's full height in its own units. On a Mac with a notch ("Shift UI") UIParent is lower
+-- than the window, the physical size is not: the full height comes from the scale (the screen is
+-- 768 units high at scale 1). Only for a plausible notch; any other mismatch keeps UIParent's.
+function ns.FullHeight(H, physH)
+  local scale = UIParent:GetEffectiveScale()
+  if not physH or not scale or scale <= 0 then return H end
+  local full = 768 / scale
+  if full > H * 1.005 and full < H * 1.1 then return full end
+  return H
+end
+
 function ns.Render()
   local d = ns.db
   if not d then return end
@@ -327,9 +380,10 @@ function ns.Render()
     return
   end
   overlay:Show()
+  ns.StepAside()
 
-  local W, H = UIParent:GetWidth(), UIParent:GetHeight()
   local physW, physH = ns.PhysicalSize()
+  local W, H = UIParent:GetWidth(), ns.FullHeight(UIParent:GetHeight(), physH)
   local rects, crop = ns.Layout(W, H, d, physH and H / physH or 1, physW, physH)
   local used, byName = {}, {}
   for _, r in ipairs(rects) do
@@ -370,6 +424,10 @@ function ns.Render()
       fs:Show()
     end
   end
+  if d.rec and hint:IsShown() and d.alpha >= HINT_ALPHA and crop.x >= 110 then
+    local w = min(crop.x - 20, 320)
+    PlaceLabel("recHint", ns.RecEnd(), { x = crop.x - 10 - w, y = crop.y + crop.h - 90, w = w, h = 60 }, true)
+  end
   if ns.RefreshOptions then ns.RefreshOptions() end
 end
 
@@ -390,8 +448,7 @@ end
 ns.Validate = Validate
 
 -- the three states of the overlay as one choice: off, layout (frame and zones), recording
--- a hidden overlay is "off" even when recording mode is still set (/vcrop or the overlay key in
--- recording mode hide the overlay and keep rec)
+-- a hidden overlay is "off", whatever rec says
 function ns.Mode()
   local d = ns.db
   if not d.enabled then return "off" end
@@ -409,6 +466,7 @@ end
 function ns.Set(key, value)
   -- shown before? (LayoutView may already have switched it on for this change)
   local wasOn = ns.db.enabled and not turnedOn
+  local wasRec = ns.db.enabled and ns.db.rec
   turnedOn = nil
   if key == "ctMove" and ns.SetCombatTextMove then
     ns.SetCombatTextMove(value)
@@ -428,7 +486,10 @@ function ns.Set(key, value)
     ns.ToggleTextMover(false)
   end
   Validate(ns.db)
+  if recNow and not wasRec then ns.StartHint() end
   ns.Render()
+  -- the window got another size since the crop values were last shown: say the new ones
+  if ns.db.enabled and not wasOn then ns.CheckSize() end
   -- once per session: a low resolution makes soft clips, better to know before recording; on
   -- every path that shows the overlay (the overlay key, the recording key, /vcrop tiktok, ...)
   if ns.db.enabled and not wasOn and not ns.softSaid and not ns.quiet then
@@ -443,13 +504,16 @@ end
 function ns.Reset()
   -- a running self-test ends first and gives the player's settings back, then they are reset
   if ns.SelfTestRunning and ns.SelfTestRunning() then ns.SelfTest(true) end
-  -- the first-install message, the window position and whether the overlay is shown are not
-  -- settings: they stay
+  -- the combat text box closes before the settings are wiped: closing it in the middle of a drag
+  -- saves its place
+  if ns.TextMoverShown and ns.TextMoverShown() then ns.ToggleTextMover(false) end
+  -- the first-install message, the window position, the screen size of the last crop values and
+  -- whether the overlay is shown are not settings: they stay
   -- a reset in recording mode stays in recording mode: no zones pop up in the running clip
-  local seen, news, pos, enabled = ns.db.seen, ns.db.news, ns.db.pos, ns.db.enabled
+  local seen, news, pos, size, enabled = ns.db.seen, ns.db.news, ns.db.pos, ns.db.size, ns.db.enabled
   local rec = enabled and ns.db.rec
   for k in pairs(ns.db) do ns.db[k] = nil end
-  ns.db.seen, ns.db.news, ns.db.pos, ns.db.enabled = seen, news, pos, enabled
+  ns.db.seen, ns.db.news, ns.db.pos, ns.db.size, ns.db.enabled = seen, news, pos, size, enabled
   if rec then ns.db.rec = true end
   turnedOn = nil -- only ns.Set uses it; it must not carry over a reset
   Validate(ns.db)
@@ -491,13 +555,27 @@ end
 -- between two sentences: Chinese full stops carry their own space
 local SEP = (ns.lang == "zhCN" or ns.lang == "zhTW") and "" or " "
 ns.SEP = SEP
-function ns.SayRecHow()
+-- how to end recording mode, with the key if one is bound
+function ns.RecEnd()
   local key = ns.KeyName("VERTICROP_REC")
-  if key then
-    Say(L.msgRecOn .. SEP .. L.msgRecKey:format(key))
-  else
-    Say(L.msgRecOn .. SEP .. L.msgRecNoKey)
-  end
+  return key and L.msgRecKey:format(key) or L.msgRecNoKey
+end
+function ns.SayRecHow() Say(L.msgRecOn .. SEP .. ns.RecEnd()) end
+
+-- the game hides the whole UI in some full-screen windows (house editor, barber shop, Trading
+-- Post) but keeps the chat: say why nothing shows
+function ns.SayHidden()
+  if not UIParent:IsVisible() then Say(L.msgHidden) end
+end
+
+-- the overlay off, recording mode ended: rec first, so no zones flash at the end of a clip
+local function AllOff()
+  ns.db.rec = false
+  ns.Set("enabled", false)
+end
+local function ShowLayout()
+  ns.LayoutView()
+  ns.Set("enabled", true)
 end
 
 -- the player's own action during a self-test ends the test first (their settings come back, then
@@ -512,10 +590,15 @@ function VertiCrop_Toggle()
   -- before the test (see VertiCrop_OpenOptions)
   local want = not ns.db.enabled
   ns.PlayerAction()
-  ns.Set("enabled", want)
-  -- with recording mode still set the overlay comes back as the clean recording frame: say how
-  -- to end it, as the recording key and the window do
-  if ns.Mode() == "rec" then ns.SayRecHow() else Say(ns.db.enabled and L.msgOn or L.msgOff) end
+  -- always the layout view: only the recording key (or /vcrop rec) starts recording mode
+  if want then
+    ShowLayout()
+    Say(L.msgOn)
+    ns.SayHidden()
+  else
+    AllOff()
+    Say(L.msgOff)
+  end
 end
 
 -- the recording key is "clean frame on / everything off": it never shows the zones, neither when
@@ -523,12 +606,12 @@ end
 function VertiCrop_ToggleRec()
   ns.PlayerAction()
   if ns.db.enabled and ns.db.rec then
-    ns.db.rec = false
-    ns.Set("enabled", false)
+    AllOff()
     Say(L.msgRecOff)
   else
     ns.Set("rec", true)
     Say(L.msgRecOn)
+    ns.SayHidden()
   end
 end
 
@@ -539,6 +622,7 @@ function VertiCrop_OpenOptions()
   local want = not (ns.OptionsShown and ns.OptionsShown())
   ns.PlayerAction() -- a self-test step would close the window the player just opened
   if ns.ToggleOptions then ns.ToggleOptions(want) end
+  if want then ns.SayHidden() end
 end
 
 -- addon menu at the minimap: left click settings, right click overlay on/off
@@ -562,7 +646,7 @@ function VertiCrop_OnCompartmentEnter(_, button)
   GameTooltip:SetText(ns.NAME .. " |cff8a93a6" .. ns.VERSION .. "|r")
   local text, r, g, b = State(ns.db and ns.db.enabled)
   GameTooltip:AddDoubleLine(L.optEnabled, text, 1, 1, 1, r, g, b)
-  -- the mode the player sees: a hidden overlay is "off" even with rec still set, as in the window
+  -- the mode the player sees, as in the window
   text, r, g, b = State(ns.db and ns.Mode() == "rec")
   GameTooltip:AddDoubleLine(L.optRec, text, 1, 1, 1, r, g, b)
   GameTooltip:AddDoubleLine(L.clickLeft, L.doOptions, 0.4, 0.8, 1, 1, 1, 1)
@@ -587,20 +671,40 @@ BINDING_NAME_VERTICROP_OPTIONS = "VertiCrop: " .. L.bindOptions
 SLASH_VERTICROP1 = "/vcrop"
 SLASH_VERTICROP2 = "/verticrop"
 SlashCmdList.VERTICROP = function(msg)
-  local cmd = ((msg or ""):match("^%s*(%S*)") or ""):lower()
+  -- the command and one word after it; the full-width colon of Chinese keyboards counts too
+  local cmd, arg = (msg or ""):lower():gsub("\239\188\154", ":"):match("^%s*(%S*)%s*(%S*)")
   if cmd == "" or cmd == "toggle" then
     VertiCrop_Toggle()
-  elseif cmd == "rec" then
+  -- fixed states next to the toggles: for macros, and for what the window calls Off and Layout
+  elseif cmd == "on" or cmd == "layout" then
+    ns.PlayerAction()
+    ShowLayout()
+    Say(L.msgOn)
+    ns.SayHidden()
+  elseif cmd == "off" then
+    ns.PlayerAction()
+    AllOff()
+    Say(L.msgOff)
+  elseif cmd == "rec" and arg == "" then
     VertiCrop_ToggleRec()
+  elseif cmd == "rec" and (arg == "on" or arg == "off") then
+    ns.PlayerAction()
+    if (ns.Mode() == "rec") ~= (arg == "on") then
+      VertiCrop_ToggleRec()
+    else -- nothing to do: a layout on screen stays
+      Say(L.keyRow:format(L.optRec, arg == "on" and L.stateOn or L.stateOff))
+    end
   elseif cmd == "opt" or cmd == "options" or cmd == "config" then
     VertiCrop_OpenOptions()
   elseif cmd == "px" then
+    ns.PlayerAction() -- the values of the player's format, not of a self-test step
+    ns.CheckSize(true)
     Say(ns.CropText())
     local editor, soft = ns.CropEditorText()
     if editor then Say(editor) end
     if soft then Say(soft) end
-  elseif cmd == "selftest" then
-    if ns.SelfTest then ns.SelfTest((msg or ""):lower():find("stop", 1, true) ~= nil) end
+  elseif cmd == "selftest" and (arg == "" or arg == "stop") then
+    if ns.SelfTest then ns.SelfTest(arg == "stop") end
   elseif cmd == "reset" then
     ns.Reset()
     Say(L.msgReset)
@@ -613,15 +717,17 @@ SlashCmdList.VERTICROP = function(msg)
         ns.db.aspect = "9x16"
         ns.Set("platform", p.id)
         Say(L.msgPlatform:format(p.name or L.platAll))
+        ns.SayHidden()
         return
       end
     end
     for _, a in ipairs(ns.ASPECTS) do
-      if cmd == a.short then
+      if cmd == a.short or cmd == a.id then
         ns.PlayerAction()
         ns.LayoutView()
         ns.Set("aspect", a.id)
         Say(L.msgFormat:format(a.short))
+        ns.SayHidden()
         return
       end
     end
@@ -635,7 +741,7 @@ end
 local events = CreateFrame("Frame")
 events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
-for _, e in ipairs({ "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED" }) do
+for _, e in ipairs({ "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED", "UPDATE_BINDINGS" }) do
   pcall(events.RegisterEvent, events, e)
 end
 local NEWS = "1.5" -- the last version with news worth one chat line for players who update
@@ -657,6 +763,10 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
     ns.RenderSoon()
     return
   end
+  if event == "UPDATE_BINDINGS" then -- a key bound while the settings window is open
+    if ns.RefreshOptions then ns.RefreshOptions() end
+    return
+  end
   if event == "ADDON_LOADED" then
     if arg1 ~= ADDON then return end
     VertiCropDB = Validate(type(VertiCropDB) == "table" and VertiCropDB or {})
@@ -670,7 +780,7 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
   elseif event == "PLAYER_ENTERING_WORLD" and ns.db and not entered then
     entered = true
     if arg2 and saved then -- isReloadingUi: not a login
-      ns.db.enabled, ns.db.rec = saved.enabled, saved.rec
+      ns.db.enabled, ns.db.rec = saved.enabled, saved.enabled and saved.rec
     end
     -- a self-test cut off by the /reload or logout: here, after the lines above, so the step's
     -- enabled/rec values saved in VertiCropDB never win (frames get one event in no fixed order)
@@ -684,14 +794,19 @@ events:SetScript("OnEvent", function(_, event, arg1, arg2)
       ns.db.news = NEWS
       Say(L.msgNews)
     end
+    -- a /reload brought recording mode back: say how to end it
+    if ns.Mode() == "rec" then
+      ns.StartHint()
+      ns.SayRecHow()
+    end
   end
   ns.Render()
 end)
 
--- The game window changed size while the overlay is on: the OBS crop values set earlier are wrong
--- now. One chat line with the new values, a second after the last change (dragging a window
--- border fires many size events).
-local lastW, lastH
+-- The game window has another size than when the crop values were last shown: the OBS values set
+-- then are wrong now. One chat line with the new values, a second after the last change (dragging
+-- a window border fires many size events) or, with the overlay off, when it is shown again. The
+-- size is saved (ns.db.size), so a change between two logins is noticed too.
 local sizeWatch = CreateFrame("Frame")
 sizeWatch:Hide()
 local waited = 0
@@ -699,13 +814,17 @@ local waited = 0
 function ns.SizeLine(w, h)
   return L.msgSize:format(w, h) .. SEP .. ns.CropText():gsub("\n", " | ")
 end
-function ns.CheckSize()
+-- told: the caller shows the values itself (/vcrop px)
+function ns.CheckSize(told)
   local w, h = ns.PhysicalSize()
-  if not w then return end -- old clients: no pixel size, no crop values
-  if lastW and (w ~= lastW or h ~= lastH) and ns.db and ns.db.enabled then
-    Say(ns.SizeLine(w, h))
-  end
-  lastW, lastH = w, h
+  if not w or not ns.db then return end -- old clients: no pixel size, no crop values
+  -- a self-test's formats are not the player's: checked when it ends
+  if ns.quiet or (ns.SelfTestRunning and ns.SelfTestRunning()) then return end
+  if not (told or ns.db.enabled) then return end
+  local s = ns.db.size
+  if type(s) == "table" and s[1] == w and s[2] == h then return end
+  ns.db.size = { w, h }
+  if type(s) == "table" and not told then Say(ns.SizeLine(w, h)) end
 end
 sizeWatch:SetScript("OnUpdate", function(self, elapsed)
   waited = waited + (elapsed or 0)
@@ -722,7 +841,7 @@ ns.sizeWatch = sizeWatch
 
 events:HookScript("OnEvent", function(_, event)
   if event == "PLAYER_ENTERING_WORLD" then
-    if not lastW then ns.CheckSize() end -- the size the player starts with
+    ns.SizeChanged() -- after a /reload the overlay is on already
   elseif event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED" then
     ns.SizeChanged()
   end

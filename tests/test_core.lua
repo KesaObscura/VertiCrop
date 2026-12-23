@@ -396,6 +396,7 @@ test("combat text: the mover box sets the start point", function()
   box.GetLeft = function() return 1920 * 0.75 * k - 85 end
   box.GetRight = function() return 1920 * 0.75 * k + 85 end
   box.GetTop = function() return 1080 * 0.25 * k end
+  box.scripts.OnDragStart(box)
   box.scripts.OnDragStop(box)
   ok(math.abs(ns.db.ctX - 0.25) < 1e-9 and math.abs(ns.db.ctY - 0.25) < 1e-9, ns.db.ctX .. " " .. ns.db.ctY)
   local x, y = ctShift()
@@ -622,7 +623,7 @@ local function zonesShown() return #M.shownTextures("BORDER") > 0 end
 test("/vcrop <platform|format> shows the layout view, also with recording mode left set behind a hidden overlay", function()
   local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
   VertiCrop_ToggleRec()          -- recording mode
-  SlashCmdList.VERTICROP("")     -- overlay hidden, rec stays set
+  SlashCmdList.VERTICROP("")     -- overlay hidden
   eq(ns.Mode(), "off")
   ns.ToggleOptions(true)
   SlashCmdList.VERTICROP("tiktok")
@@ -633,14 +634,14 @@ test("/vcrop <platform|format> shows the layout view, also with recording mode l
   eq(ns.Mode(), "layout", "a format command in recording mode shows the layout too")
 end)
 
-test("entering recording mode by /vcrop with rec still set closes the window and the combat text box", function()
+test("entering recording mode closes the window and the combat text box", function()
   local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
   VertiCrop_ToggleRec()
-  SlashCmdList.VERTICROP("")       -- off, rec latent
+  SlashCmdList.VERTICROP("")       -- off
   ns.ToggleOptions(true)
   ns.ToggleTextMover(true)
   ok(ns.TextMoverShown(), "the box opens from Off (the window says Off)")
-  SlashCmdList.VERTICROP("")       -- back to recording mode
+  SlashCmdList.VERTICROP("rec")    -- back to recording mode
   eq(ns.Mode(), "rec")
   ok(not VertiCropOptions:IsShown(), "window closed")
   ok(not ns.TextMoverShown(), "box closed")
@@ -709,13 +710,13 @@ test("the combat text box opened under Off stays open on other changes and on La
   ok(ns.TextMoverShown(), "Layout keeps the box")
 end)
 
-test("the overlay key back into recording mode says recording mode, not overlay on", function()
+test("the overlay key after recording mode shows the layout, never recording mode", function()
   local ns = M.load({ off = true, db = { seen = true, news = "1.5" } })
   VertiCrop_ToggleRec(); VertiCrop_Toggle()
   M.printed = {}
   VertiCrop_Toggle()
-  eq(ns.Mode(), "rec")
-  ok(M.printed[#M.printed]:find(ns.L.msgRecOn, 1, true), M.printed[#M.printed])
+  eq(ns.Mode(), "layout"); eq(ns.db.rec, false)
+  ok(M.printed[#M.printed]:find(ns.L.msgOn, 1, true), M.printed[#M.printed])
 end)
 
 test("no -0.0 % for a 0 px margin on odd window sizes", function()
@@ -815,7 +816,7 @@ test("addon menu tooltip: a hidden overlay is not 'recording mode: on'", functio
   end
   VertiCrop_ToggleRec()
   ok(rec():find(ns.L.stateOn, 1, true), "on in recording mode")
-  VertiCrop_Toggle() -- hides the overlay, rec stays set
+  VertiCrop_Toggle() -- hides the overlay
   eq(ns.Mode(), "off")
   ok(rec():find(ns.L.stateOff, 1, true), "off when nothing is shown: " .. rec())
 end)

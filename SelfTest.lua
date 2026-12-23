@@ -60,6 +60,16 @@ do
     for _, id in ipairs({ "9x16", "1x1", "16x9" }) do
       add("rec in " .. id, function(db) on(db) db.aspect = id ns.Set("rec", true) end)
     end
+    -- the line beside the frame that says how to end it
+    add("rec at 100 %", function(db)
+      on(db)
+      db.aspect, db.alpha = "9x16", 100
+      ns.Set("rec", true)
+    end)
+    add("chat words: rec on, rec off, layout, off", function(db)
+      on(db)
+      for _, w in ipairs({ "rec on", "rec off", "layout", "off" }) do SlashCmdList.VERTICROP(w) end
+    end)
     add("recording key twice", function(db)
       on(db)
       VertiCrop_ToggleRec()
@@ -117,9 +127,8 @@ do
       ns.KeyLine("VERTICROP_OPTIONS")
       ns.PanelText()
     end)
-    add("window size check and its chat line", function(db)
+    add("chat line after a size change", function(db)
       on(db)
-      ns.CheckSize()
       local w, h = ns.PhysicalSize()
       if w then ns.SizeLine(w, h) end
     end)
@@ -250,6 +259,7 @@ do
     -- the combat text box was open before the test: open again (never in recording mode)
     if r.mover and r.window and ns.ToggleTextMover then Try(ns.ToggleTextMover, true) end
     Try(Draw)
+    Try(ns.CheckSize) -- a size change during the test: with the player's format
     -- errors from scripts the restore ran (the window's OnShow) still came to our handler; now
     -- the handler from before the test comes back, only if ours is still the current one (an
     -- addon that set its own during the test keeps it)

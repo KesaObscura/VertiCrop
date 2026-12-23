@@ -54,9 +54,8 @@ end
 local OWN = { enabled = true, rec = true, ctMove = true }
 local function Change(key, value)
   ns.PlayerAction(true)
-  -- the layout view, not recording mode: /vcrop or the overlay key may have hidden the overlay in
-  -- recording mode (rec stays on), and recording mode with the window open would end in the clip
-  -- also when the window was opened in recording mode: there the change would not show at all
+  -- the layout view, not recording mode, also when the window was opened in recording mode: there
+  -- the change would not show, and the window would end up in the clip
   if not OWN[key] and ns.db and ns.Mode() ~= "layout" then ns.LayoutView() end
   ns.Set(key, value)
   -- the window closes in recording mode: say how to end it
@@ -201,10 +200,9 @@ end
 -- Esc closes the window (UISpecialFrames), but not while the game's options panel is open:
 -- closing that panel goes back to the game menu and closes every special frame, so the window
 -- opened from Options -> AddOns would vanish with it
-local function GameOptionsShown()
-  return (SettingsPanel and SettingsPanel:IsShown()) or (InterfaceOptionsFrame and InterfaceOptionsFrame:IsShown())
-end
+local escCloses
 local function EscCloses(on)
+  escCloses = on
   if not UISpecialFrames then return end
   for i = #UISpecialFrames, 1, -1 do
     if UISpecialFrames[i] == "VertiCropOptions" then table.remove(UISpecialFrames, i) end
@@ -253,14 +251,22 @@ local function Build()
   win:EnableMouse(true)
   win:SetMovable(true)
   win:RegisterForDrag("LeftButton")
-  win:SetScript("OnDragStart", win.StartMoving)
-  win:SetScript("OnDragStop", function(self)
+  local dragging = false
+  win:SetScript("OnDragStart", function(self)
+    dragging = true
+    self:StartMoving()
+  end)
+  -- also when the window hides in the middle of a drag (the recording key, Esc, Alt+Z)
+  local function StopDrag(self)
+    if not dragging then return end
+    dragging = false
     self:StopMovingOrSizing()
     -- the place is ns.db.pos, not the client's layout cache
     if self.SetUserPlaced then self:SetUserPlaced(false) end
     local point, _, relPoint, x, y = self:GetPoint()
     if point and ns.db then ns.db.pos = { point, relPoint, x, y } end
-  end)
+  end
+  win:SetScript("OnDragStop", StopDrag)
   win:Hide()
   -- Esc closes it, see EscCloses
 
@@ -294,7 +300,8 @@ local function Build()
     return L.tipEnabled .. "\n\n" .. ns.KeyLine("VERTICROP_TOGGLE")
   end, LEFT + mw + 4, y, mw, ns.SetMode)
   local rec = Seg(win, "mode", "rec", L.modeRec, L.optRec, function()
-    return L.tipRec .. "\n\n" .. ns.KeyLine("VERTICROP_REC")
+    -- how to end it, before the click: with 100 % darkening the chat is black afterwards
+    return L.tipRec .. "\n\n" .. ns.RecEnd()
   end, LEFT + 2 * (mw + 4), y, mw, ns.SetMode)
   -- the key names stay under their button (long ones like "Shift-Mouse Wheel Down" are cut)
   local function KeyText(button)
@@ -496,11 +503,19 @@ local function Build()
   Tip(reset, L.btnReset, L.tipReset)
 
   win:SetScript("OnShow", function()
-    EscCloses(not GameOptionsShown())
+    EscCloses(not ns.GameOptionsShown())
     ns.RefreshOptions()
   end)
+  -- the game's options opened or closed while the window is open: Esc follows. On the next frame,
+  -- so the sweep of the special frames when the options close does not take the window with it
+  win:SetScript("OnUpdate", function()
+    local on = not ns.GameOptionsShown()
+    if on ~= escCloses then EscCloses(on) end
+  end)
   -- the combat text box belongs to the window: Esc or the close button ends moving too
-  win:SetScript("OnHide", function()
+  win:SetScript("OnHide", function(self)
+    StopDrag(self)
+    if self:IsShown() then return end -- only the UI around it was hidden (Alt+Z): both come back
     if ns.TextMoverShown and ns.TextMoverShown() then ns.ToggleTextMover(false) end
   end)
   built = true
@@ -534,6 +549,8 @@ function ns.ToggleOptions(show)
     if win:IsShown() then ns.RefreshOptions() else win:Show() end
   else
     win:Hide()
+    -- closed while the UI is hidden: no OnHide then
+    if ns.TextMoverShown and ns.TextMoverShown() then ns.ToggleTextMover(false) end
   end
 end
 
