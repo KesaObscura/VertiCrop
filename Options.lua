@@ -515,7 +515,8 @@ local function Build()
   -- the combat text box belongs to the window: Esc or the close button ends moving too
   win:SetScript("OnHide", function(self)
     StopDrag(self)
-    if self:IsShown() then return end -- only the UI around it was hidden (Alt+Z): both come back
+    if self:IsShown() then return end -- only the UI around it was hidden (Alt+Z closes the special
+      -- frames itself, before and after)
     if ns.TextMoverShown and ns.TextMoverShown() then ns.ToggleTextMover(false) end
   end)
   built = true

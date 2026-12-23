@@ -185,7 +185,20 @@ test("the window hidden in the middle of a drag stops moving and keeps its place
   eq(stops, 1, "no stop without a drag")
 end)
 
-test("Alt+Z keeps window and combat text box; a box without its window goes", function()
+test("Alt+Z as the game does it: window and box close, the overlay comes back, the place is kept", function()
+  local ns = M.load({ db = db({}) })
+  local function sweep() -- CloseSpecialWindows, before the UI hides and when it shows again
+    for _, n in ipairs(UISpecialFrames) do local f = _G[n]; if f and f:IsShown() then f:Hide() end end
+  end
+  ns.ToggleOptions(true); ns.ToggleTextMover(true)
+  local x, y = ns.db.ctX, ns.db.ctY
+  sweep(); UIParent:Hide(); UIParent:Show(); sweep()
+  ok(not ns.OptionsShown() and not ns.TextMoverShown()); eq(ns.Mode(), "layout"); ok(VertiCropOverlay:IsShown())
+  ns.ToggleOptions(true); ns.ToggleTextMover(true)
+  eq(ns.db.ctX, x); eq(ns.db.ctY, y); ok(VertiCropTextMover.sampleGroup.playing)
+end)
+
+test("UI hidden without closing windows: window and box stay; a box without its window goes", function()
   local ns = M.load({ db = db({}) })
   ns.ToggleOptions(true); ns.ToggleTextMover(true)
   local box, stops = VertiCropTextMover, 0

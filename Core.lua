@@ -564,7 +564,8 @@ end
 function ns.SayRecHow() Say(L.msgRecOn .. SEP .. ns.RecEnd()) end
 
 -- the game hides the whole UI in some full-screen windows (house editor, barber shop, Trading
--- Post) but keeps the chat: say why nothing shows
+-- Post) and with Alt+Z: say why nothing shows. The house editor keeps the chat on screen,
+-- elsewhere the line is read afterwards
 function ns.SayHidden()
   if not UIParent:IsVisible() then Say(L.msgHidden) end
 end
